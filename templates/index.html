@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Number Plate Detection</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 3rem auto; padding: 0 1rem; color: #222; }
+    form { display: flex; gap: .5rem; align-items: center; margin: 1.5rem 0; }
+    .error { color: #b00020; }
+    .plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; margin: 1rem 0; }
+    .card { border: 1px solid #3a3; border-radius: 6px; padding: .75rem; }
+    .card.uncertain { border-color: #f0a030; background: #fff8ec; }
+    .card img { display: block; max-width: 100%; max-height: 5rem; margin-bottom: .5rem; border-radius: 3px; }
+    .plate { font-family: monospace; font-size: 1.4rem; letter-spacing: .12em; font-weight: 600; }
+    .meta { font-size: .85rem; color: #555; margin-top: .25rem; }
+    .flag { font-size: .8rem; color: #8a5200; font-weight: 600; }
+    img.result { max-width: 100%; margin-top: .5rem; border-radius: 4px; }
+    .hint { font-size: .85rem; color: #666; }
+  </style>
+</head>
+<body>
+  <h1>Number Plate Detection</h1>
+  <p>Upload a photo of a vehicle. A YOLOv8 model finds the licence plate, then OCR reads it.</p>
+
+  <form action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+    <input type="file" name="input_img" accept="image/*" required>
+    <button type="submit">Detect</button>
+  </form>
+
+  {% if error %}
+    <p class="error">{{ error }}</p>
+  {% elif plates is defined %}
+    {% if plates %}
+      <p>Found {{ plates|length }} plate{{ '' if plates|length == 1 else 's' }}:</p>
+      <div class="plates">
+        {% for p in plates %}
+          <div class="card{{ ' uncertain' if p.uncertain }}">
+            <img src="{{ p.crop_uri }}" alt="Close-up of detected plate">
+            <div class="plate">{{ p.text or '—' }}</div>
+            <div class="meta">Detection {{ '%.0f'|format(p.detection_confidence * 100) }}% · OCR {{ '%.0f'|format(p.ocr_confidence * 100) }}%</div>
+            {% if p.uncertain %}<div class="flag">{{ 'Could not read the characters' if not p.text else 'Uncertain reading: check the close-up' }}</div>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      <p class="hint">Green boxes are confident readings; orange ones are uncertain.</p>
+    {% else %}
+      <p>No licence plate was detected in this image.</p>
+    {% endif %}
+    {% if result_image %}<img class="result" src="{{ result_image }}" alt="Uploaded image with detected plates outlined">{% endif %}
+  {% endif %}
+</body>
+</html>

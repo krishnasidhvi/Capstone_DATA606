@@ -1,283 +1,136 @@
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-
-## Welcome
-
-Hello. Want to get started with Flask quickly? Good. You came to the right place. This Flask application framework is pre-configured with **Flask-SQLAlchemy**, **Flask-WTF**, **Fabric**, **Coverage**, and the **Bootstrap** frontend (among others). This will get your Flask app up and running on Heroku or PythonAnywhere quickly. Use this starter, boilerplate for all you new Flask projects. Cheers!
-
-<hr>
-
-![real-python-logo](https://raw.githubusercontent.com/realpython/about/master/rp_small.png)
-
-**Designed for the [Real Python](http://www.realpython.com) course.**
-
-<hr>
-
-Preview the skeleton app here - [http://www.flaskboilerplate.com/](http://www.flaskboilerplate.com/)
-
-**EXAMPLE APP: [http://flasktaskr.herokuapp.com/](http://flasktaskr.herokuapp.com/)**
-
-**What is Flask?** Flask is a microframework for Python based on Werkzeug and Jinja2.
-
-Project Structure
---------
-
-  ```sh
-  ├── Procfile
-  ├── Procfile.dev
-  ├── README.md
-  ├── app.py
-  ├── config.py
-  ├── error.log
-  ├── forms.py
-  ├── models.py
-  ├── requirements.txt
-  ├── static
-  │   ├── css
-  │   │   ├── bootstrap-3.0.0.min.css
-  │   │   ├── bootstrap-theme-3.0.0.css
-  │   │   ├── bootstrap-theme-3.0.0.min.css
-  │   │   ├── font-awesome-3.2.1.min.css
-  │   │   ├── layout.forms.css
-  │   │   ├── layout.main.css
-  │   │   ├── main.css
-  │   │   ├── main.quickfix.css
-  │   │   └── main.responsive.css
-  │   ├── font
-  │   │   ├── FontAwesome.otf
-  │   │   ├── fontawesome-webfont.eot
-  │   │   ├── fontawesome-webfont.svg
-  │   │   ├── fontawesome-webfont.ttf
-  │   │   └── fontawesome-webfont.woff
-  │   ├── ico
-  │   │   ├── apple-touch-icon-114-precomposed.png
-  │   │   ├── apple-touch-icon-144-precomposed.png
-  │   │   ├── apple-touch-icon-57-precomposed.png
-  │   │   ├── apple-touch-icon-72-precomposed.png
-  │   │   └── favicon.png
-  │   ├── img
-  │   └── js
-  │       ├── libs
-  │       │   ├── bootstrap-3.0.0.min.js
-  │       │   ├── jquery-1.10.2.min.js
-  │       │   ├── modernizr-2.6.2.min.js
-  │       │   └── respond-1.3.0.min.js
-  │       ├── plugins.js
-  │       └── script.js
-  └── templates
-      ├── errors
-      │   ├── 404.html
-      │   └── 500.html
-      ├── forms
-      │   ├── forgot.html
-      │   ├── login.html
-      │   └── register.html
-      ├── layouts
-      │   ├── form.html
-      │   └── main.html
-      └── pages
-          ├── placeholder.about.html
-          └── placeholder.home.html
-  ```
-
-### Screenshots
-
-![Pages](https://github.com/realpython/flask-boilerplate/blob/master/screenshots/pages.png)
-
-![Forms](https://github.com/realpython/flask-boilerplate/blob/master/screenshots/forms.png)
-
-
-### Quick Start
-
-1. Clone the repo
-  ```
-  $ git clone https://github.com/realpython/flask-boilerplate.git
-  $ cd flask-boilerplate
-  ```
-
-2. Initialize and activate a virtualenv:
-  ```
-  $ virtualenv --no-site-packages env
-  $ source env/bin/activate
-  ```
+# Number Plate Detection (DATA 606 Capstone)
 
-3. Install the dependencies:
-  ```
-  $ pip install -r requirements.txt
-  ```
+Automatic licence-plate recognition: upload a photo of a vehicle and get back its plate number, a close-up of each plate, and the photo with plates outlined.
 
-5. Run the development server:
-  ```
-  $ python app.py
-  ```
+The pipeline has three steps:
 
-6. Navigate to [http://localhost:5000](http://localhost:5000)
+1. **Detect**: a YOLOv8n model, fine-tuned on the Roboflow *License Plates* dataset, finds licence plates and vehicles. The weights ship in `static/models/plate_detector.pt`.
+2. **Filter**: a plate is kept only if its confidence is at least 0.35 and it sits on the lower part of a detected vehicle. This removes signs and posters that look like plates. Photos where no vehicle is detected, such as plate close-ups, keep every plate.
+3. **Read**: EasyOCR reads each plate, keeping only the large characters so state names and dealer frames are ignored. Readings with OCR confidence below 0.5 are flagged as uncertain.
 
+## Results
 
-Deploying to Heroku
-------
+Measured with `python evaluate.py` on the dataset's held-out **test** split (35 photos, 45 plates). The shipped weights were selected on the valid split, so test is the unbiased figure.
 
-1. Signup for [Heroku](https://api.heroku.com/signup)
-2. Login to Heroku and download the [Heroku Toolbelt](https://toolbelt.heroku.com/)
-3. Once installed, open your command-line and run the following command - `heroku login`. Then follow the prompts:
+**Plate detection** (a detection counts if it overlaps a real plate by IoU ≥ 0.5):
 
-  ```
-  Enter your Heroku credentials.
-  Email: michael@mherman.org
-  Password (typing will be hidden):
-  Could not find an existing public key.
-  Would you like to generate one? [Yn]
-  Generating new SSH public key.
-  Uploading ssh public key /Users/michaelherman/.ssh/id_rsa.pub
-  ```
+| Setting | Precision | Recall |
+| --- | --- | --- |
+| YOLO defaults (confidence ≥ 0.25) | 0.82 | 0.89 |
+| + plate must be on a vehicle | 0.87 | 0.89 |
+| + confidence ≥ 0.35 (**app default**) | **0.93** | **0.87** |
 
-4. Activate your virtualenv
-5. Heroku recognizes the dependencies needed through a *requirements.txt* file. Create one using the following command: `pip freeze > requirements.txt`. Now, this will only create the dependencies from the libraries you installed using pip. If you used easy_install, you will need to add them directly to the file.
-6. Create a Procfile. Open up a text editor and save the following text in it:
+Across test and valid together (129 plates), the app default scores precision 0.90 and recall 0.87. With YOLO's own metrics on the test split, the plate class has mAP50 0.90 and mAP50-95 0.70. YOLO's validation output reports precision 0.97 at a different operating point; the table above uses the thresholds the app actually applies.
 
-  ```
-  web: gunicorn app:app --log-file=-
-  ```
+**Reading the plate text**, on 74 plates whose text was transcribed by hand (`benchmark/plate_text.json`):
 
-   Then save the file in your applications root or main directory as *Procfile* (no extension). The word "web" indicates to Heroku that the application will be attached to the HTTP routing stack once deployed.
+| | EasyOCR (app default) | Tesseract |
+| --- | --- | --- |
+| Characters correct | **64%** | 17% |
+| Whole plate exactly right | **26%** (19/74) | 4% (3/74) |
+| End to end: detected *and* read exactly right | 20% (15/74) | 8% (6/74) |
 
-7. Create a local Git repository (if necessary):
+OCR confidence is a useful signal. Readings at or above 0.5, the threshold for the "uncertain" flag, are exactly right 60% of the time (30 of 74 plates), against 26% for all readings. Readings at or above 0.9 are right 80% of the time.
 
-  ```
-  $ git init
-  $ git add .
-  $ git commit -m "initial files"
-  ```
+**Known limits.** Most errors come from the plate images being small: the dataset photos are 416×416 px and many plates are under 40 px tall. Other errors are characters that look alike (`O`/`0`, `I`/`1`, `2`/`Z`), and signs that overlap a car can still be detected as plates. Full-resolution photos should read better than these benchmark figures, but that hasn't been measured. Trying crop padding, contrast enhancement (CLAHE) and sharpening before OCR did not improve the benchmark.
 
-8. Create your app on Heroku:
+## Using the web app
 
-  ```
-  $ heroku create <name_it_if_you_want>
-  ```
+1. Install Python 3.10–3.12. Tesseract is only needed for `OCR_ENGINE=tesseract`.
+2. Install dependencies:
 
-9. Deploy your code to Heroku:
+   ```sh
+   python -m venv .venv && source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
 
-  ```
-  $ git push heroku master
-  ```
+3. Start the server and open <http://localhost:5000>:
 
-10. View the app in your browser:
+   ```sh
+   python app.py                     # development
+   gunicorn app:app --log-file=-     # production (see Procfile)
+   ```
 
-  ```
-  $ heroku open
-  ```
+   On macOS, port 5000 is taken by AirPlay Receiver: run `PORT=5001 python app.py` and open <http://localhost:5001>.
 
-11. You app should look similar to this - [http://www.flaskboilerplate.com/](http://www.flaskboilerplate.com/)
+The first request downloads EasyOCR's models (about 100 MB, once) and takes a few seconds. Later requests take well under a second on a laptop CPU.
 
-12. Having problems? Look at the Heroku error log:
+Each detected plate is shown as a card with its close-up, the reading, and the detection and OCR confidence. Confident readings are green; uncertain ones are orange, end in `?` on the photo, and should be checked against the close-up.
 
-  ```
-  $ heroku logs
-  ```
+### JSON API
 
-### Deploying to PythonAnywhere
+```sh
+curl -F "input_img=@car.jpg" http://localhost:5000/api/detect
+```
 
-1. Install [Git](http://git-scm.com/downloads) and [Python](http://install.python-guide.org/) - if you don't already have them, of course.
+```json
+{"plates": [{"text": "FAG643", "uncertain": false,
+             "detection_confidence": 0.923, "ocr_confidence": 0.946,
+             "box": [158, 173, 305, 274]}]}
+```
 
-  > If you plan on working exclusively within PythonAnywhere, which you can, because it provides a cloud solution for hosting and developing your application, you can skip step one entirely. :)
+`box` is `[x1, y1, x2, y2]` in pixels of the uploaded image. Errors return `{"error": "..."}` with status 400 (bad upload) or 500 (missing model weights).
 
-2. Sign up for [PythonAnywhere](https://www.pythonanywhere.com/pricing/), if you haven't already
-3. Once logged in, you should be on the Consoles tab.
-4. Clone this repo:
-  ```
-  $ git clone git://github.com/realpython/flask-boilerplate.git
-  $ cd flask-boilerplate
-  ```
+### Settings
 
-5. Create and activate a virtualenv:
-  ```
-  $ virtualenv venv --no-site-packages
-  $ source venv/bin/activate
-  ```
+All optional, as environment variables:
 
-6. Install requirements:
-  ```
-  $ pip install -r requirements.txt
-  ```
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `DETECTION_CONFIDENCE` | `0.35` | Minimum detector confidence for a plate |
+| `REQUIRE_VEHICLE` | `1` | `0` keeps plates that are not on a vehicle |
+| `OCR_MIN_CONFIDENCE` | `0.5` | Readings below this are flagged uncertain |
+| `OCR_ENGINE` | `easyocr` | or `tesseract` |
+| `PLATE_MODEL_PATH` | `static/models/plate_detector.pt` | Detector weights |
+| `TESSERACT_CMD` | `tesseract` on `PATH` | Only for `OCR_ENGINE=tesseract` |
+| `PORT` | `5000` | Development server only |
+| `SECRET_KEY` | development placeholder | Set it in production |
 
-7. Next, back on PythonAnywhere, click Web tab.
-8. Click the "Add a new web app" link on the left; by default this will create an app at your-username.pythonanywhere.com, though if you've signed up for a paid "Web Developer" account you can also specify your own domain name here. Once you've decided on the location of the app, click the "Next" button.
-9. On the next page, click the "Flask" option, and on the next page just keep the default settings and click "Next" again.
-Once the web app has been created (it'll take 20 seconds or so), you'll see a link near the top of the page, under the "Reload web app" button, saying "It is configured via a WSGI file stored at..." and a filename.  Click this, and you get to a page with a text editor.
-10. Put the following lines of code at the start of the WSGI file (changing "your-username" appropriately)
+## Evaluating and re-training
 
-  ```
-  activate_this = '/home/your-username/flask-boilerplate/venv/bin/activate_this.py'
-  execfile(activate_this, dict(__file__=activate_this))
-  ```
+```sh
+python evaluate.py                       # test split; --split valid|all, --ocr-engine tesseract
+python train_plate_detector.py --epochs 30 --device mps   # or cuda / cpu
+```
 
-11. Then update the following lines of code:
+Both download the dataset to `datasets/plates/` on first use. `evaluate.py` prints the detection, OCR and end-to-end tables above, plus OCR accuracy at several confidence thresholds. `train_plate_detector.py` trains from `yolov8n.pt`, copies the best weights to `static/models/plate_detector.pt`, and reports test-set metrics. Re-run `evaluate.py` after any change to the model or its settings.
 
-  from
+The OCR benchmark (`benchmark/plate_text.json`) covers all 129 plate boxes in the test and valid splits. 74 have transcribed text; `text` lists every accepted reading where a character is ambiguous (for example `VI47JAR` or `V147JAR`). The other 55 are `null`: too small or blurred to read, cut off, non-Latin, or car badges rather than plates.
 
-  ```
-  project_home = u'/home/your-username/mysite'
-  ```
+## Tests
 
-  to
+```sh
+pytest
+```
 
-  ```
-  project_home = u'/home/your-username/flask-boilerplate'
-  ```
+Most tests use a fake detector, covering upload errors, the vehicle filter, the confidence cut-off, uncertain flags and the JSON API. `test_real_model_finds_and_reads_plate` runs the shipped model and EasyOCR on `tests/data/car.jpg` and expects `FAG643`. The Tesseract test is skipped if Tesseract is not installed.
 
-  from
+## Repository layout
 
-  ```
-  from flask_app import app as application
-  ```
+| Path | What it is |
+| --- | --- |
+| `app.py`, `config.py`, `templates/` | Flask web app and JSON API |
+| `static/models/plate_detector.pt` | Trained plate-detector weights used by the app |
+| `evaluate.py`, `benchmark/` | Evaluation script and hand-labelled plate text |
+| `train_plate_detector.py` | Re-trains the plate detector |
+| `plate_detector_run/` | Metrics and plots of the training run behind the shipped weights |
+| `tests/` | pytest tests and a sample image |
+| `number_plate_detection.ipynb` | Phase 1: data loading and plate detector training (Colab) |
+| `number_plate_detection_phase2.ipynb` | Phase 2: plate cropping, contour segmentation, first character model |
+| `number_plate_detection_Final.ipynb` | Notebook pipeline: plate detector + YOLO character detector |
+| `train/`, `train2/`, `validated images/` | Plots from the notebook training runs (plate detector, character detector) |
+| `data.yaml` | Dataset config of the notebook's character detector |
 
-  to
+The notebook's character detector (66 classes, `train2/`) reaches mAP50 0.31 after 20 epochs, which is too weak for reading plates, so the app uses OCR instead.
 
-  ```
-  from app import app as application
-  ```
+## Further improvements
 
-12. Save the file.
-13. Go to the website http://your-username.pythonanywhere.com/ (or your own domain if you specified a different one earlier), and you should see something like this - [http://www.flaskboilerplate.com/](http://www.flaskboilerplate.com/).
+- **More training data**, plus photos of signs with no plate labels, to raise detection precision and recall.
+- **A larger detector** (YOLOv8s or YOLO11s).
+- **A plate-specific OCR model**, and checking readings against known plate formats to fix `O`/`0`-style confusions.
+- **A benchmark of full-resolution photos** with known plate text.
 
-*Now you're ready to start developing!*
+## Datasets
 
-***Need to PUSH your PythonAnywhere repo to Github?***
-
-1. Start a bash console
-2. Run:
-
-  ```
-  $ ssh-keygen -t rsa
-  ```
-
-3. Just accept the defaults, then show the public key:
-
-  ```
-  $ cat ~/.ssh/id_rsa.pub
-  ```
-
-4. Log in to GitHub.
-5. Go to the "Account settings" option at the top right (currently a wrench and a screwdriver crossed)
-6. Select "SSH Keys" from the list at the left.
-7. Click the "Add SSH key" button at top right.
-8. Enter a title (I suggest something like "From PythonAnywhere" and then paste the output of the previous "cat" command into the Key box.
-9. Click the green "Add key" button.  You'll be prompted to enter your password.
-
-PUSH and PULL away!
-
-### What's next?
-
-1. Using Heroku? Make sure you deactivate your virtualenv once you're done deploying: `deactivate`
-2. Need to reactivate? (1) Unix - `source venv/bin/activate` (2) Windows - `venv\scripts\activate`
-4. Add your Google Analytics ID to the *main.html* file
-5. Add a domain name to [Heroku](https://devcenter.heroku.com/articles/custom-domains) or PythonAnywhere via a [CNAME](http://en.wikipedia.org/wiki/CNAME_record) record
-5. DEVELOP YOUR APP - need [help](http://realpython.com)?
-
-### Learn More
-
-1. [Getting Started with Python on Heroku](https://devcenter.heroku.com/articles/python)
-2. [PythonAnywhere - Help](https://www.pythonanywhere.com/help/)
-1. [Flask Documentation](http://flask.pocoo.org/docs/)
-2. [Flask Extensions](http://flask.pocoo.org/extensions/)
-1. [Real Python](http://www.realpythonfortheweb.com) :)
-
+- License Plates (Roboflow, `samrat-sahoo/license-plates-f8vsn` v3, CC BY 4.0): 245 train, 70 valid and 35 test images; classes `license-plate` and `vehicle`.
+- Character detection: <https://universe.roboflow.com/alphabettraining/character-detection-iis85/dataset/2> (CC BY 4.0)
