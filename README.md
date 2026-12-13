@@ -13,12 +13,30 @@ Automatic licence-plate recognition: upload a photo of a vehicle and get back it
   <img src="docs/images/example_light.png" alt="The sample photo with its plate outlined, the plate close-up, and the reading FAG643 with region Lithuania" width="720">
 </picture></p>
 
+## What's new
+
+This release turns the plate reader into a tool for traffic management in India:
+
+| Change | Result | Details |
+| --- | --- | --- |
+| Indian format rule checks real state and district codes, including Telangana's `TG` | Blurred 20 px Indian plates: 50% → 51% read right | [Indian and blurry plates](#indian-and-blurry-plates) |
+| Large photos are also scanned in full-resolution tiles | Plates found in large frames: 82% → 100% | [Large photos and video](#large-photos-and-video) |
+| Video files, webcams and camera streams, with readings combined across frames | Blurred 20 px plates: 54% from one frame → 66% from eight | [Video and camera streams](#video-and-camera-streams) |
+| Vehicle type for each plate (car, motorcycle, bus, truck, bicycle) | | [How it works](#how-it-works) |
+| Traffic desk for staff: logging, search, CSV export, dashboard, review queue, watch-list alerts | | [Traffic desk](#traffic-desk) |
+| Log-in with three roles, audit log, 30-day retention, rate limits, forgery protection, API keys | | [Privacy and lawful use](#privacy-and-lawful-use) |
+| Hindi interface and a layout that works on phones | | [Using the web app](#using-the-web-app) |
+| Docker image with HTTPS through Caddy; detector export to ONNX, OpenVINO and TensorRT | Detector 1.3× faster with ONNX, 1.6× with OpenVINO | [Deploying](#deploying) |
+
+Earlier releases added the YOLO26s detector, the plate-specific reader and the fine-tuned Indian reader.
+
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[Uploaded photo] --> B[YOLO26s detector<br>finds plates]
+    A[Photo, video frame<br>or camera stream] --> B[YOLO26s detector<br>finds plates<br>whole image + tiles]
     B --> C[Plate close-up]
+    B --> V[Vehicle type<br>YOLO26n]
     C --> I[Indian plate reader]
     I --> J{Fits an Indian<br>plate format?}
     J -- yes --> K{Every character<br>sure?}
@@ -30,7 +48,12 @@ flowchart LR
     K -- no --> H
     F -- yes --> G[Confident reading<br>green]
     F -- no --> H[Uncertain reading<br>orange, with alternatives]
+    G --> L[(Traffic desk log<br>search, alerts)]
+    H --> R[Review queue:<br>a person checks]
+    R --> L
 ```
+
+Readings reach the traffic desk log only on the logged-in desk, through `video.py --log`, or through the API with a key. The public page stores nothing. On video, each plate is followed across frames and its readings are combined by a vote.
 
 The pipeline has four steps:
 
@@ -165,9 +188,11 @@ For video, `video.py` follows each plate from frame to frame and combines its re
 
    On macOS, port 5000 is taken by AirPlay Receiver: run `PORT=5001 python app.py` and open <http://localhost:5001>.
 
-The first request downloads the three plate-reading models (about 15 MB in total, once). Later requests take well under a second on a laptop CPU.
+The first request downloads the three plate-reading models and the vehicle-type model (about 20 MB in total, once). Later requests take well under a second on a laptop CPU; large photos scanned in tiles take about half a second longer. The Docker image already contains every model.
 
-Each detected plate is shown as a card with its close-up, the reading, the guessed region, and the detection and OCR confidence. Confident readings are green. Uncertain ones are orange, end in `?` on the photo, list the other models' readings under "Could also be", and should be checked against the close-up.
+Each detected plate is shown as a card with its close-up, the reading, the guessed region, and the detection and OCR confidence. Confident readings are green. Uncertain ones are orange, end in `?` on the photo, list the other models' readings under "Could also be", and should be checked against the close-up. Cards also show the vehicle type when the plate is on a recognised vehicle.
+
+The page works on phones: the upload button opens the camera or the gallery. The **हिन्दी / English** link in the header switches the language and is remembered for the session. Each address can upload 30 photos a minute (`RATE_LIMIT_PER_MINUTE`). Staff log in at `/desk`; see [Traffic desk](#traffic-desk).
 
 ### Reading Indian plates
 
@@ -350,6 +375,9 @@ All optional, as environment variables:
 python evaluate.py                 # Roboflow test split; --split valid|all, --ocr-engine easyocr|tesseract
 python evaluate.py --independent   # also the second dataset: 50 labelled plates and 882 photos
 python evaluate.py --india         # also 132 held-out Indian plates, sharp and blurred (needs pyarrow)
+python evaluate.py --tiles         # also detection on large frames, with and without tiles
+python evaluate.py --video         # also the multi-frame vote on simulated video of the Indian plates
+python export_models.py            # export the detector and compare speed and boxes with PyTorch
 python train_plate_detector.py --device mps   # or cuda / cpu; --no-extra-data, --model, --epochs
 python train_plate_reader.py --device mps     # Indian plate reader; needs onnx onnx2torch onnxslim pyarrow
 ```
