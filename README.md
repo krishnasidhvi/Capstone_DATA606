@@ -1,4 +1,4 @@
-# Number Plate Detection (DATA 606 Capstone)
+# Number Plate Detection (DATA 606 Capstone Project)
 
 ![Python 3.10–3.12](https://img.shields.io/badge/python-3.10–3.12-3776ab) ![Detector: YOLO26s](https://img.shields.io/badge/detector-YOLO26s-257de0) ![Reader: fast-plate-ocr](https://img.shields.io/badge/reader-fast--plate--ocr-00b894) ![Web app: Flask](https://img.shields.io/badge/web%20app-Flask-666666)
 
