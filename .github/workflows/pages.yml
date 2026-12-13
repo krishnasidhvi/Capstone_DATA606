@@ -11,6 +11,7 @@ on:
       - 'web/**'
       - 'static/models/**'
       - 'plate_formats.py'
+      - 'i18n.py'
       - 'config.py'
       - 'tests/data/car.jpg'
       - '.github/workflows/pages.yml'

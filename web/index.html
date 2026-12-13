@@ -9,7 +9,7 @@
   <style>
     :root { --ok: #2a8a3a; --warn: #b86e00; --warn-bg: #fff8ec; --line: #ddd; --muted: #555; --accent: #1f5fbf; --bg: #fff; --fg: #222; }
     * { box-sizing: border-box; }
-    body { font-family: system-ui, "Noto Sans", sans-serif; max-width: 64rem; margin: 0 auto; padding: 0 1rem 3rem; color: var(--fg); background: var(--bg); line-height: 1.45; }
+    body { font-family: system-ui, "Noto Sans", "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", sans-serif; max-width: 64rem; margin: 0 auto; padding: 0 1rem 3rem; color: var(--fg); background: var(--bg); line-height: 1.5; }
     header { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: baseline; padding: .8rem 0; border-bottom: 1px solid var(--line); margin-bottom: 1.2rem; }
     header .brand { font-weight: 700; margin-right: auto; }
     a { color: var(--accent); }
@@ -26,7 +26,7 @@
     .plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .8rem; margin: 1rem 0; }
     .card { border: 2px solid var(--ok); border-radius: 6px; padding: .75rem; }
     .card.uncertain { border-color: #f0a030; background: var(--warn-bg); }
-    .card canvas { max-width: 100%; display: block; margin-bottom: .4rem; image-rendering: auto; }
+    .card canvas { max-width: 100%; display: block; margin-bottom: .4rem; }
     .text { font: 700 1.5rem ui-monospace, Menlo, Consolas, monospace; letter-spacing: .05em; }
     .meta { font-size: .85rem; color: var(--muted); margin-top: .25rem; }
     .flag { font-size: .85rem; color: var(--warn); font-weight: 600; margin-top: .25rem; }
@@ -40,45 +40,41 @@
   </style>
 </head>
 <body>
+  <!-- Elements marked data-t are translated: their English HTML is the key in i18n.py. -->
   <header>
-    <span class="brand">Number Plate Reader</span>
-    <a href="https://github.com/krishnasidhvi/Capstone_DATA606">Source code and results</a>
+    <span class="brand" data-t>Number Plate Reader</span>
+    <a href="https://github.com/krishnasidhvi/Capstone_DATA606" data-t>Source code and results</a>
+    <a href="?lang=hi" id="lang" lang="hi">हिन्दी</a>
   </header>
 
-  <h1>Read a number plate from a photo</h1>
-  <p>Upload a photo of a vehicle. The page finds each number plate and reads it, including Indian plates.
-     <strong>Everything runs in your browser: the photo is not uploaded anywhere.</strong></p>
+  <h1 data-t>Read a number plate from a photo</h1>
+  <p><span data-t>Upload a photo of a vehicle. The page finds each number plate and reads it, including Indian plates.</span>
+     <strong data-t>Everything runs in your browser: the photo is not uploaded anywhere.</strong></p>
 
   <div class="controls">
-    <label class="file disabled" id="pick">Choose a photo<input type="file" id="file" accept="image/*" disabled></label>
-    <button id="sample" disabled>Try the sample photo</button>
+    <label class="file disabled" id="pick"><span data-t>Choose a photo</span><input type="file" id="file" accept="image/*" disabled></label>
+    <button id="sample" disabled data-t>Try the sample photo</button>
   </div>
-  <div id="status" aria-live="polite">Loading the models (about 41 MB, once; later visits use the saved copy)… <progress id="bar" max="1" value="0"></progress></div>
+  <div id="status" aria-live="polite"><span id="status-text"></span> <progress id="bar" max="1" value="0"></progress></div>
 
   <div id="out" hidden>
     <p id="summary"></p>
     <div class="plates" id="plates"></div>
-    <img id="result" alt="The photo with the detected plates outlined">
+    <img id="result" alt="Photo with detected plates outlined">
   </div>
 
-  <p class="hint">Small or blurry plates read poorly. Use the original camera photo, get closer, or use optical zoom.
-    Green readings are confident; orange ones are uncertain and should be checked against the close-up.</p>
+  <p class="hint"><span data-t>Tip: small or blurry plates read poorly. Use the original camera photo, get closer, or use optical zoom.</span>
+    <span data-t>Green readings are confident; orange ones are uncertain and should be checked against the close-up.</span></p>
 
   <details>
-    <summary>How it works</summary>
-    <p>A YOLO26s detector finds the plates. A plate reader fine-tuned on Indian and blurry plates reads each one first,
-      and its reading is used if it fits an Indian format (<code>MH 12 AB 1234</code>, <code>22 BH 1234 AA</code>) with a
-      real state and district. Other plates go to a global reader trained on plates from 65+ countries, and two more
-      readers double-check it; if they disagree, the reading is marked uncertain.</p>
-    <p>This page runs the same models as the project's web app, using ONNX Runtime Web. Readings match the app's on 393
-      of 400 test plates; the rest were uncertain readings in both. To keep big photos quick, plates are looked for in a
-      copy of the photo at most 1920 px wide and read from the full-size photo. The full app adds a JSON API,
-      video, vehicle types, a Hindi interface and a logged-in traffic desk.</p>
-    <p>A reading is a lead to check, not proof: do not use it alone to fine or stop anyone.</p>
+    <summary data-t>How it works</summary>
+    <p data-t>A YOLO26s detector finds the plates. A plate reader fine-tuned on Indian and blurry plates reads each one first, and its reading is used if it fits an Indian format (<code>MH 12 AB 1234</code>, <code>22 BH 1234 AA</code>) with a real state and district. Other plates go to a global reader trained on plates from 65+ countries, and two more readers double-check it; if they disagree, the reading is marked uncertain.</p>
+    <p data-t>This page runs the same models as the project's web app, using ONNX Runtime Web. Readings match the app's on 393 of 400 test plates; the rest were uncertain readings in both. To keep big photos quick, plates are looked for in a copy of the photo at most 1920 px wide and read from the full-size photo. The full app adds a JSON API, video, vehicle types and a logged-in traffic desk.</p>
+    <p data-t>A reading is a lead to check, not proof: do not use it alone to fine or stop anyone.</p>
   </details>
 
   <footer class="hint">
-    DATA 606 Capstone project. Models: YOLO26 (AGPL-3.0) and fast-plate-ocr (MIT).
+    <span data-t>DATA 606 Capstone project. Models: YOLO26 (AGPL-3.0) and fast-plate-ocr (MIT).</span>
     <a href="https://github.com/krishnasidhvi/Capstone_DATA606">github.com/krishnasidhvi/Capstone_DATA606</a>
   </footer>
 

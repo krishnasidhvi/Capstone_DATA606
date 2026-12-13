@@ -4,7 +4,52 @@ import { PlateReader } from './pipeline.js';
 
 const MAX_DETECT_SIDE = 1920;
 const $ = id => document.getElementById(id);
-const status = (html, isError = false) => { $('status').innerHTML = html; $('status').className = isError ? 'error' : ''; };
+
+// --- language ---------------------------------------------------------------------
+// Hindi text comes from i18n.py (exported by web/build.py), keyed by the English.
+let lang = 'en';
+let HINDI = {};
+const t = (key, vars = {}) => ((lang === 'hi' && HINDI[key]) || key).replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+const keyOf = el => (el.dataset.key ??= el.innerHTML.trim().replace(/\s+/g, ' '));
+
+// The current status line and results, kept so a language switch can redraw them.
+let statusMsg = null, lastResult = null;
+
+function status(key, vars = {}, { isError = false, progress = null } = {}) {
+  statusMsg = { key, vars, isError, progress };
+  $('status-text').textContent = key ? t(key, vars) : '';
+  $('status').className = isError ? 'error' : '';
+  $('bar').hidden = progress === null;
+  if (progress !== null) $('bar').value = progress;
+}
+
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  document.title = t('Number Plate Reader: try it in your browser');
+  for (const el of document.querySelectorAll('[data-t]')) el.innerHTML = t(keyOf(el));
+  $('result').alt = t('Photo with detected plates outlined');
+  const other = lang === 'hi' ? 'en' : 'hi';
+  $('lang').textContent = other === 'hi' ? 'हिन्दी' : 'English';
+  $('lang').lang = other;
+  $('lang').href = `?lang=${other}`;
+  if (statusMsg) status(statusMsg.key, statusMsg.vars, statusMsg);
+  if (lastResult) showResult(lastResult);
+}
+
+async function setLanguage(choice) {
+  lang = choice === 'hi' ? 'hi' : 'en';
+  try { localStorage.setItem('lang', lang); } catch { /* private mode */ }
+  if (lang === 'hi' && !Object.keys(HINDI).length) {
+    try { HINDI = await (await fetch('models/hi.json')).json(); } catch { lang = 'en'; }
+  }
+  applyLanguage();
+}
+
+$('lang').addEventListener('click', e => {
+  e.preventDefault();
+  setLanguage(lang === 'hi' ? 'en' : 'hi');
+  history.replaceState(null, '', `?lang=${lang}`);
+});
 
 // Fetch a model, keeping a copy in the browser's cache storage for later visits.
 async function loadModel(file, version, onBytes) {
@@ -43,7 +88,8 @@ async function setUp() {
   const config = await (await fetch('models/config.json', { cache: 'no-cache' })).json();
   const total = config.sizes ? Object.values(config.sizes).reduce((a, b) => a + b, 0) : 41e6;
   let loaded = 0;
-  const onBytes = n => { loaded += n; $('bar').value = Math.min(loaded / total, 1); };
+  status('Loading the models (about {mb} MB, once; later visits use the saved copy)…', { mb: Math.round(total / 1e6) }, { progress: 0 });
+  const onBytes = n => { loaded += n; statusMsg.progress = $('bar').value = Math.min(loaded / total, 1); };
   // WebGPU where the browser has it (much faster), otherwise WebAssembly on the CPU.
   // (?engine=cpu forces the CPU, for testing.)
   const cpuOnly = new URLSearchParams(location.search).get('engine') === 'cpu';
@@ -83,15 +129,15 @@ function cardFor(plate, bitmap) {
   crop.height = Math.round((y2 - y1) * scale);
   crop.getContext('2d').drawImage(bitmap, x1, y1, x2 - x1, y2 - y1, 0, 0, crop.width, crop.height);
   crop.setAttribute('role', 'img');
-  crop.setAttribute('aria-label', 'Close-up of the detected plate');
+  crop.setAttribute('aria-label', t('Close-up of detected plate'));
   card.append(crop);
   const add = (cls, text) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; card.append(d); return d; };
   add('text', plate.text || '—');
-  if (plate.region) add('meta', `Region: ${plate.region}`);
-  add('meta', `Detection ${(plate.detection_confidence * 100).toFixed(0)}% · Reading ${(plate.ocr_confidence * 100).toFixed(0)}%`);
-  if (!plate.text) add('flag', 'Could not read the characters');
-  else if (plate.uncertain) add('flag', 'Uncertain reading: check the close-up');
-  if (plate.alternatives.length) add('meta', `Could also be: ${plate.alternatives.join(', ')}`);
+  if (plate.region) add('meta', `${t('Region')}: ${plate.region}`);
+  add('meta', `${t('Detection')} ${(plate.detection_confidence * 100).toFixed(0)}% · ${t('Reading')} ${(plate.ocr_confidence * 100).toFixed(0)}%`);
+  if (!plate.text) add('flag', t('Could not read the characters'));
+  else if (plate.uncertain) add('flag', t('Uncertain reading: check the close-up'));
+  if (plate.alternatives.length) add('meta', `${t('Could also be')}: ${plate.alternatives.join(', ')}`);
   return card;
 }
 
@@ -122,6 +168,14 @@ async function draw(bitmap, plates) {
   $('result').src = URL.createObjectURL(blob);
 }
 
+function showResult({ plates, seconds, bitmap }) {
+  lastResult = { plates, seconds, bitmap };
+  $('plates').replaceChildren(...plates.map(p => cardFor(p, bitmap)));
+  $('summary').textContent = plates.length === 0 ? t('No number plate found in this photo.')
+    : plates.length === 1 ? t('Found 1 plate in {s} s.', { s: seconds })
+    : t('Found {n} plates in {s} s.', { n: plates.length, s: seconds });
+}
+
 let reader;
 let busy = false;
 
@@ -135,19 +189,16 @@ async function run(source) {
     const small = Math.max(full.width, full.height) > MAX_DETECT_SIDE ? await pixels(source, MAX_DETECT_SIDE) : full;
     const started = performance.now();
     const plates = await reader.analyse(full, (n, total) => {
-      if (total > 1) status(`Looking for plates… part ${n + 1} of ${total} <progress max="${total}" value="${n}"></progress>`);
+      if (total > 1) status('Looking for plates… part {n} of {total}', { n: n + 1, total }, { progress: n / total });
     }, small);
     const seconds = ((performance.now() - started) / 1000).toFixed(1);
-    $('plates').replaceChildren(...plates.map(p => cardFor(p, full.bitmap)));
-    $('summary').textContent = plates.length
-      ? `Found ${plates.length} plate${plates.length > 1 ? 's' : ''} in ${seconds} s.`
-      : 'No number plate found in this photo.';
+    showResult({ plates, seconds, bitmap: full.bitmap });
     await draw(full.bitmap, plates);
     $('out').hidden = false;
-    status('');
+    status(null);
   } catch (err) {
     console.error(err);
-    status(`Could not read that image: ${err.message}`, true);
+    status('Could not read that image: {error}', { error: err.message }, { isError: true });
   } finally {
     busy = false;
     $('file').disabled = $('sample').disabled = false;
@@ -157,6 +208,12 @@ async function run(source) {
 $('file').addEventListener('change', e => { if (e.target.files[0]) run(e.target.files[0]); e.target.value = ''; });
 $('sample').addEventListener('click', async () => run(await (await fetch('models/sample.jpg')).blob()));
 
+// Language: ?lang=, else the last choice, else Hindi for Hindi browsers.
+let saved = null;
+try { saved = localStorage.getItem('lang'); } catch { /* private mode */ }
+await setLanguage(new URLSearchParams(location.search).get('lang') || saved
+  || (navigator.languages || [navigator.language]).some(l => /^hi\b/i.test(l)) && 'hi' || 'en');
+
 try {
   reader = await setUp();
   $('file').disabled = $('sample').disabled = false;
@@ -164,5 +221,5 @@ try {
   status('Ready. Choose a photo, or try the sample.');
 } catch (err) {
   console.error(err);
-  status(`The models could not be loaded: ${err.message}. Try reloading the page.`, true);
+  status('The models could not be loaded: {error}. Try reloading the page.', { error: err.message }, { isError: true });
 }

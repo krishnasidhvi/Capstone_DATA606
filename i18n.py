@@ -101,6 +101,52 @@ HINDI = {
     'Too many requests. Please wait a minute and try again.': 'बहुत अधिक अनुरोध। कृपया एक मिनट रुककर फिर कोशिश करें।',
     'Readings are deleted after': 'पढ़ाइयाँ इतने दिनों बाद हटा दी जाती हैं:',
     'days': 'दिन',
+
+    # The in-browser demo (web/). Keys are the English text of the page, with
+    # {placeholders} filled in by web/app.js.
+    'Number Plate Reader': 'नंबर प्लेट रीडर',
+    'Number Plate Reader: try it in your browser': 'नंबर प्लेट रीडर: अपने ब्राउज़र में आज़माएँ',
+    'Source code and results': 'सोर्स कोड और परिणाम',
+    'Read a number plate from a photo': 'फ़ोटो से नंबर प्लेट पढ़ें',
+    'Upload a photo of a vehicle. The page finds each number plate and reads it, including Indian plates.':
+        'वाहन की फ़ोटो चुनें। यह पेज हर नंबर प्लेट ढूँढकर उसे पढ़ता है, भारतीय प्लेटें भी।',
+    'Everything runs in your browser: the photo is not uploaded anywhere.':
+        'सब कुछ आपके ब्राउज़र में ही चलता है: फ़ोटो कहीं अपलोड नहीं होती।',
+    'Choose a photo': 'फ़ोटो चुनें',
+    'Try the sample photo': 'नमूना फ़ोटो आज़माएँ',
+    'Loading the models (about {mb} MB, once; later visits use the saved copy)…':
+        'मॉडल लोड हो रहे हैं (लगभग {mb} MB, केवल पहली बार; बाद में सहेजी हुई कॉपी इस्तेमाल होगी)…',
+    'Ready. Choose a photo, or try the sample.': 'तैयार। फ़ोटो चुनें या नमूना फ़ोटो आज़माएँ।',
+    'Reading the photo…': 'फ़ोटो पढ़ी जा रही है…',
+    'Looking for plates… part {n} of {total}': 'प्लेटें ढूँढी जा रही हैं… {total} में से भाग {n}',
+    'Found 1 plate in {s} s.': '{s} सेकंड में 1 प्लेट मिली।',
+    'Found {n} plates in {s} s.': '{s} सेकंड में {n} प्लेटें मिलीं।',
+    'Could not read that image: {error}': 'यह इमेज पढ़ी नहीं जा सकी: {error}',
+    'The models could not be loaded: {error}. Try reloading the page.':
+        'मॉडल लोड नहीं हो सके: {error}। पेज दोबारा लोड करके देखें।',
+    'Green readings are confident; orange ones are uncertain and should be checked against the close-up.':
+        'हरी पढ़ाइयाँ भरोसेमंद हैं; नारंगी पढ़ाइयाँ अनिश्चित हैं, उन्हें क्लोज़-अप से मिलाकर जाँचें।',
+    'How it works': 'यह कैसे काम करता है',
+    'A YOLO26s detector finds the plates. A plate reader fine-tuned on Indian and blurry plates reads each one first, '
+    'and its reading is used if it fits an Indian format (<code>MH 12 AB 1234</code>, <code>22 BH 1234 AA</code>) with a '
+    'real state and district. Other plates go to a global reader trained on plates from 65+ countries, and two more '
+    'readers double-check it; if they disagree, the reading is marked uncertain.':
+        'YOLO26s डिटेक्टर प्लेटें ढूँढता है। भारतीय और धुंधली प्लेटों पर प्रशिक्षित एक रीडर हर प्लेट को पहले पढ़ता है। '
+        'अगर उसकी पढ़ाई किसी भारतीय प्रारूप (<code>MH 12 AB 1234</code>, <code>22 BH 1234 AA</code>) में असली राज्य और '
+        'ज़िले के साथ सही बैठती है, तो वही इस्तेमाल होती है। बाकी प्लेटें 65 से ज़्यादा देशों की प्लेटों पर प्रशिक्षित '
+        'एक वैश्विक रीडर पढ़ता है, और दो और रीडर उसकी जाँच करते हैं; अगर वे सहमत नहीं होते, तो पढ़ाई अनिश्चित मानी जाती है।',
+    "This page runs the same models as the project's web app, using ONNX Runtime Web. Readings match the app's on 393 "
+    'of 400 test plates; the rest were uncertain readings in both. To keep big photos quick, plates are looked for in a '
+    'copy of the photo at most 1920 px wide and read from the full-size photo. The full app adds a JSON API, video, '
+    'vehicle types and a logged-in traffic desk.':
+        'यह पेज ONNX Runtime Web की मदद से वही मॉडल चलाता है जो प्रोजेक्ट का वेब ऐप चलाता है। 400 में से 393 परीक्षण '
+        'प्लेटों पर इसकी पढ़ाई ऐप जैसी ही है; बाकी दोनों में अनिश्चित थीं। बड़ी फ़ोटो जल्दी प्रोसेस हों, इसलिए प्लेटें '
+        'फ़ोटो की अधिकतम 1920 px चौड़ी कॉपी में ढूँढी जाती हैं और पूरे आकार की फ़ोटो से पढ़ी जाती हैं। पूरे ऐप में '
+        'JSON API, वीडियो, वाहन का प्रकार और लॉग-इन वाला ट्रैफ़िक डेस्क भी है।',
+    'A reading is a lead to check, not proof: do not use it alone to fine or stop anyone.':
+        'पढ़ाई केवल जाँच का संकेत है, सबूत नहीं: सिर्फ़ इसके आधार पर किसी पर जुर्माना न लगाएँ और न किसी को रोकें।',
+    'DATA 606 Capstone project. Models: YOLO26 (AGPL-3.0) and fast-plate-ocr (MIT).':
+        'DATA 606 कैपस्टोन प्रोजेक्ट। मॉडल: YOLO26 (AGPL-3.0) और fast-plate-ocr (MIT)।',
 }
 
 LANGUAGES = {'en': {}, 'hi': HINDI}

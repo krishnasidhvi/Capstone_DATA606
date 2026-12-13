@@ -9,7 +9,8 @@
   readers the app uses;
 * writes web/models/config.json: reader settings and the Indian district
   ranges from plate_formats.py, so the page and the app share one rule;
-* copies the sample photo (tests/data/car.jpg).
+* copies the sample photo (tests/data/car.jpg) and writes the Hindi
+  interface text from i18n.py to hi.json.
 """
 import hashlib
 import json
@@ -96,6 +97,8 @@ def main():
     settings['sizes'] = {f: os.path.getsize(os.path.join(OUT, f)) for f in files}
     json.dump(settings, open(os.path.join(OUT, 'config.json'), 'w'), indent=1)
     shutil.copy(os.path.join(ROOT, 'tests', 'data', 'car.jpg'), os.path.join(OUT, 'sample.jpg'))
+    import i18n
+    json.dump(i18n.HINDI, open(os.path.join(OUT, 'hi.json'), 'w'), ensure_ascii=False)
     for f in sorted(os.listdir(OUT)):
         print(f'{os.path.getsize(os.path.join(OUT, f)) / 1e6:6.1f} MB  web/models/{f}')
 
