@@ -1,4 +1,5 @@
 flask>=3.0
+flask-wtf>=1.2  # CSRF protection for the forms
 gunicorn>=21.2
 numpy
 opencv-python-headless>=4.8
@@ -8,9 +9,6 @@ fast-plate-ocr[onnx]>=1.1,<2  # app.py reads its raw model outputs
 ultralytics>=8.4  # 8.4 or later is needed to load the YOLO26 detector
 # optional, only for train_plate_reader.py and evaluate.py --india:
 # onnx onnx2torch onnxslim pyarrow
-# boilerplate kept from the starter template (forms.py, models.py)
-flask-wtf>=1.2
-sqlalchemy>=2.0
 # tests
 pytest
 pytest-cov  # coverage for the README badge

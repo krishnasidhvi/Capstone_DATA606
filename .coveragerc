@@ -1,7 +1,7 @@
 # Coverage for the README badge: the code the app runs (app.py, config.py,
 # desk.py, i18n.py, plate_formats.py, storage.py, video.py, and any new app
-# module). Tests, the training, evaluation and export scripts, and the starter
-# template's leftovers have no tests of their own and are not counted.
+# module). Tests and the training, evaluation and export scripts have no tests
+# of their own and are not counted.
 [run]
 source = .
 omit =
@@ -13,6 +13,3 @@ omit =
     plate_synth.py
     train_plate_detector.py
     train_plate_reader.py
-    fabfile.py
-    forms.py
-    models.py

@@ -469,7 +469,7 @@ Most tests use a fake detector, covering upload errors, the optional vehicle fil
 | `number_plate_detection.ipynb` | Phase 1: data loading and plate detector training (Colab) |
 | `number_plate_detection_phase2.ipynb` | Phase 2: plate cropping, contour segmentation, first character model |
 | `number_plate_detection_Final.ipynb` | Notebook pipeline: plate detector + YOLO character detector |
-| `train/`, `train2/`, `validated images/` | Plots from the notebook training runs (plate detector, character detector) |
+| `train/`, `train2/` | Plots from the notebook training runs (plate detector, character detector) |
 | `data.yaml` | Dataset config of the notebook's character detector |
 
 The notebook's character detector (66 classes, `train2/`) reaches mAP50 0.31 after 20 epochs, which is too weak for reading plates, so the app uses a dedicated plate reader instead.

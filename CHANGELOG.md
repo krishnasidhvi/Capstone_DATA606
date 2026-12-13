@@ -9,6 +9,16 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - `CHANGELOG.md`.
 - Tests for `video.py` (`tests/test_video.py`), and a CI coverage badge: test coverage of the app is 87% (`video.py` 54% → 99%).
 
+### Removed
+
+- Unused files from the original starter template: `fabfile.py` (a Fabric 1 script for tests that do not exist), `forms.py` and `models.py` (forms and a database setup nothing used), `Procfile.dev`, and the `sqlalchemy` dependency they needed.
+- `yolov8n.pt`, the stock weights the 2023 notebooks start from; Ultralytics downloads them when needed.
+- `validated images/`, whose plots duplicate `train/`.
+
+### Fixed
+
+- `export_models.py --int8` calibrated the plate detector on the notebook's character dataset; it now uses the plate dataset.
+
 ## [1.0] - 2026-12-13
 
 The first release. **[Try it in your browser](https://krishnasidhvi.github.io/Capstone_DATA606/)**.

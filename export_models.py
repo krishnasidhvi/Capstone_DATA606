@@ -23,6 +23,12 @@ SOURCE = os.path.join(ROOT, 'static', 'models', 'plate_detector.pt')
 OUT_DIR = os.path.join(ROOT, 'static', 'models', 'exported')
 
 
+def calibration_data():
+    """The plate dataset's data.yaml, for INT8 calibration (downloaded if needed)."""
+    from train_plate_detector import download_dataset
+    return os.path.join(download_dataset(), 'data.yaml')
+
+
 def boxes(model, image, device):
     result = model(image, conf=0.25, verbose=False, device=device)[0]
     return [(int(c), tuple(b)) for c, b in zip(result.boxes.cls.cpu().numpy(), result.boxes.xyxy.cpu().numpy())]
@@ -55,7 +61,7 @@ def main():
     from ultralytics import YOLO
 
     exported = YOLO(SOURCE).export(format=args.format, imgsz=640, half=args.half, int8=args.int8,
-                                   device=args.device, data=os.path.join(ROOT, 'data.yaml') if args.int8 else None)
+                                   device=args.device, data=calibration_data() if args.int8 else None)
     os.makedirs(OUT_DIR, exist_ok=True)
     target = os.path.join(OUT_DIR, os.path.basename(str(exported).rstrip('/')))
     if os.path.exists(target):
