@@ -465,7 +465,7 @@ The tests run every line of every Python file in the repository (1,828 lines) an
 | `plate_synth.py` | Synthetic plates and blur | 103 | 100% | 100% | `test_plate_synth.py` |
 | `web/build.py` | Builds the browser demo's models | 64 | 100% | 100% | `test_web_build.py` |
 | `docs/make_figures.py` | Draws the README charts | 97 | 100% | 100% | `test_make_figures.py` |
-| **Total** | | **1,828** | **100%** | **100%** | 279 tests |
+| **Total** | | **1,828** | **100%** | **100%** | 280 tests |
 
 To see it yourself:
 
