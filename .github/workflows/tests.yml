@@ -1,0 +1,37 @@
+# Runs the test suite on every push to main and on pull requests, on the
+# Python versions the README supports.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install dependencies
+        # CPU-only PyTorch keeps the download small; the tests need no GPU.
+        run: |
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install -r requirements.txt
+      - name: Run the tests
+        run: pytest -q
