@@ -14,7 +14,8 @@ Reports
 With --independent it also uses the test split of a different dataset
 (downloaded to datasets/plates_extra/ on first use): OCR on the 50
 hand-labelled plates of benchmark/plate_text_independent.json, and plate
-detection on all 882 photos.
+detection on all 882 photos. With --india it reads the held-out Indian test
+plates (datasets/plates_india/), as photographed and artificially blurred.
 
 Note: the shipped weights were selected on the valid split, so `test` is the
 unbiased detection figure. OCR is not trained on either split.
@@ -118,6 +119,30 @@ def independent_detection(pipeline):
     print(f'  precision {tp / max(tp + fp, 1):.3f}  recall {tp / max(tp + fn, 1):.3f}  (TP {tp}, FP {fp}, FN {fn})')
 
 
+def india_ocr(pipeline):
+    """OCR on the held-out Indian test plates (split by plate number, never
+    trained on): as photographed, and shrunk and blurred to two fixed levels."""
+    from plate_synth import blur_like_zoom
+    from train_plate_reader import indian_splits
+
+    plates = indian_splits()['test']
+    levels = [('as photographed', None), ('20 px tall, blurred', 20), ('14 px tall, blurred', 14)]
+    print(f'\nIndian plates: {len(plates)} test crops of {len({t for _, t in plates})} plates (exact plate accuracy)')
+    for name, height in levels:
+        ok = flagged = caught = 0
+        for path, text in plates:
+            crop = cv2.imread(path)
+            if height:
+                crop = blur_like_zoom(crop, height)
+            reading = pipeline.read_plate(crop)
+            right = reading['text'] == text
+            ok += right
+            flagged += pipeline.is_uncertain(reading)
+            caught += pipeline.is_uncertain(reading) and not right
+        n = len(plates)
+        print(f'  {name:<22} {ok / n:.3f}  ({ok}/{n}); flagged uncertain {flagged}, catching {caught} of {n - ok} wrong')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--data-dir', default=os.path.join(ROOT, 'datasets', 'plates'))
@@ -125,6 +150,8 @@ def main():
     parser.add_argument('--ocr-engine', default=None, choices=['fast-plate-ocr', 'easyocr', 'tesseract'])
     parser.add_argument('--independent', action='store_true',
                         help='also check OCR and detection on a different dataset (downloads 22 MB)')
+    parser.add_argument('--india', action='store_true',
+                        help='also read the held-out Indian test plates (downloads 6 MB; needs pyarrow)')
     args = parser.parse_args()
 
     if not os.path.exists(os.path.join(args.data_dir, 'data.yaml')):
@@ -210,6 +237,8 @@ def main():
     if args.independent:
         independent_ocr(pipeline)
         independent_detection(pipeline)
+    if args.india:
+        india_ocr(pipeline)
 
 
 if __name__ == '__main__':

@@ -26,6 +26,16 @@ PLATE_OCR_MODEL = os.environ.get('PLATE_OCR_MODEL', 'cct-s-v2-global-model')
 PLATE_OCR_CHECK_MODELS = [m.strip() for m in os.environ.get(
     'PLATE_OCR_CHECK_MODELS', 'cct-xs-v2-global-model,cct-s-v1-global-model').split(',') if m.strip()]
 
+# A copy of the main model fine-tuned on Indian and blurry plates
+# (train_plate_reader.py). Its reading is used when it fits an Indian plate
+# format; other plates go to PLATE_OCR_MODEL. Empty to disable.
+PLATE_OCR_INDIA_MODEL = os.environ.get('PLATE_OCR_INDIA_MODEL', 'static/models/plate_reader_india.onnx')
+
+# Plate-format rule applied to fast-plate-ocr readings (see plate_formats.py):
+# 'auto' (default) fixes letter/digit mix-ups on plates that look Indian and
+# leaves other countries' plates alone; 'india' always applies it; 'any' never.
+PLATE_FORMAT = os.environ.get('PLATE_FORMAT', 'auto').lower()
+
 # Margin added around a detected plate before OCR, as a fraction of its size.
 # fast-plate-ocr reads slightly better with 5%; the others with a tight crop.
 OCR_PAD = float(os.environ.get('OCR_PAD', '0.05' if OCR_ENGINE == 'fast-plate-ocr' else '0'))

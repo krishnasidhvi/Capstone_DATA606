@@ -198,3 +198,23 @@ def test_ocr_engines_read_real_plate(monkeypatch, engine):
     assert reading['text'] == 'FAG643'
     assert 0 < reading['confidence'] <= 1
     assert reading['alternatives'] == []
+
+
+INDIA_READER = os.path.join(os.path.dirname(__file__), '..', 'static', 'models', 'plate_reader_india.onnx')
+
+
+@pytest.mark.skipif(not os.path.exists(INDIA_READER), reason='Indian plate reader not present')
+@pytest.mark.parametrize('text', ['MH12AB1234', 'KA05MN6789'])
+def test_indian_plates_go_to_the_indian_reader(monkeypatch, text):
+    monkeypatch.setitem(app_module.app.config, 'OCR_ENGINE', 'fast-plate-ocr')
+    reading = app_module.read_plate(plate_image(text))
+    assert (reading['text'], reading['region']) == (text, 'India')
+    assert not app_module.is_uncertain(reading)
+
+
+def test_indian_reader_can_be_disabled(monkeypatch):
+    monkeypatch.setitem(app_module.app.config, 'OCR_ENGINE', 'fast-plate-ocr')
+    monkeypatch.setitem(app_module.app.config, 'PLATE_OCR_INDIA_MODEL', '')
+    image = cv2.imread(SAMPLE)
+    reading = app_module.read_plate(app_module.plate_crop(image, (158, 173, 305, 274)))
+    assert reading['text'] == 'FAG643' and reading['region'] != 'India'

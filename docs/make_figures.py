@@ -66,7 +66,7 @@ def reading(theme, t):
     rows = [
         ('Whole plate exactly right\n74 benchmark plates', [100 * 19 / 74, 100 * 71 / 74]),
         ('Detected and read right\nsame 74 plates', [100 * 15 / 74, 100 * 69 / 74]),
-        ('Whole plate exactly right\n50 plates, second dataset', [100 * 8 / 50, 100 * 48 / 50]),
+        ('Whole plate exactly right\n50 plates, second dataset', [100 * 8 / 50, 100 * 49 / 50]),
     ]
     fig, ax = plt.subplots(figsize=(8, 4.2), facecolor=t['surface'])
     fig.subplots_adjust(left=0.3, right=0.95, top=0.74, bottom=0.1)
@@ -114,10 +114,38 @@ def plate_size(theme, t):
     save(fig, 'plate_size', theme)
 
 
+def india(theme, t):
+    series = [('Original reader', 'before'), ('+ Indian format rule', 'second'), ('+ fine-tuned Indian reader (now)', 'now')]
+    n = 271
+    rows = [
+        ('As photographed', [100 * 77 / n, 100 * 132 / n, 100 * 235 / n]),
+        ('Shrunk to 20 px tall\nand blurred', [100 * 5 / n, 100 * 11 / n, 100 * 135 / n]),
+        ('Shrunk to 14 px tall\nand blurred', [0, 0, 100 * 26 / n]),
+    ]
+    fig, ax = plt.subplots(figsize=(8, 4.8), facecolor=t['surface'])
+    fig.subplots_adjust(left=0.24, right=0.95, top=0.74, bottom=0.09)
+    style(ax, t, 108)
+    h = 0.26
+    for i, (label, values) in enumerate(rows):
+        for j, value in enumerate(values):
+            y = -i + (1 - j) * (h + 0.03)
+            ax.barh(y, value, height=h, color=t[series[j][1]])
+            ax.text(value + 1.2, y, f'{value:.0f}%', va='center', ha='left', color=t['text'], fontsize=9.5)
+    ax.set_yticks([-i for i in range(len(rows))])
+    ax.set_yticklabels([r[0] for r in rows], color=t['text'], fontsize=10.5)
+    ax.set_ylim(-len(rows) + 0.5, 0.55)
+    ax.set_xticks([0, 25, 50, 75, 100], ['0', '25', '50', '75', '100%'])
+    title(fig, t, 'Indian and blurry plates',
+          'Share of 132 held-out Indian plates (271 photos) read exactly right')
+    legend(fig, t, series, 0.86)
+    save(fig, 'india', theme)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for theme, t in THEMES.items():
         reading(theme, t)
         detection(theme, t)
         plate_size(theme, t)
+        india(theme, t)
     print('Wrote charts to', OUT)

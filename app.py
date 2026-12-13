@@ -7,6 +7,8 @@ import cv2
 import numpy as np
 from flask import Flask, jsonify, render_template, request
 
+import plate_formats
+
 app = Flask(__name__)
 app.config.from_object('config')
 
@@ -43,10 +45,29 @@ def get_model():
 
 @lru_cache(maxsize=4)
 def get_plate_reader(name):
-    """Load a plate-specific OCR model once (downloaded on first use)."""
+    """Load a plate-specific OCR model once: a fast-plate-ocr model name
+    (downloaded on first use), or the path of an .onnx model with its .yaml
+    plate config beside it."""
     from fast_plate_ocr import LicensePlateRecognizer
 
+    if name.endswith('.onnx'):
+        path = name if os.path.isabs(name) else os.path.join(app.root_path, name)
+        return LicensePlateRecognizer(onnx_model_path=path, plate_config_path=path[:-5] + '.yaml', device='cpu')
     return LicensePlateRecognizer(name, device='cpu')
+
+
+def plate_probabilities(reader, rgb):
+    """Per-slot character probabilities, shape (slots, alphabet), and the
+    region probabilities (or None) for one RGB plate crop."""
+    from fast_plate_ocr.core.process import resize_image
+
+    cfg = reader.config
+    x = resize_image(rgb, cfg.img_height, cfg.img_width, cfg.image_color_mode,
+                     cfg.keep_aspect_ratio, cfg.interpolation)
+    names = [reader.plate_output_name] + ([reader.region_output_name] if reader.has_region_head else [])
+    out = reader.model.run(names, {'input': x[None]})
+    region = out[1][0] if len(out) > 1 else None
+    return out[0].reshape(cfg.max_plate_slots, -1), region
 
 
 @lru_cache(maxsize=1)
@@ -132,23 +153,51 @@ def _reading(text='', confidence=0.0, region=None, alternatives=()):
             'alternatives': list(alternatives)}
 
 
-def read_plate_fast(plate):
-    """Read a plate with fast-plate-ocr: small transformers trained on plates
-    from 65+ countries.
+def _read_with(name, rgb):
+    """(text, per-character probabilities, region) from one fast-plate-ocr model,
+    decoded with the PLATE_FORMAT rule (see plate_formats.py)."""
+    reader = get_plate_reader(name)
+    probs, region_probs = plate_probabilities(reader, rgb)
+    cfg = reader.config
+    text, char_probs, matched = plate_formats.decode(probs, cfg.alphabet, cfg.pad_char, app.config['PLATE_FORMAT'])
+    region = matched
+    if region is None and region_probs is not None and cfg.plate_regions and region_probs.max() >= 0.8:
+        region = cfg.plate_regions[int(region_probs.argmax())]
+    return _clean(text), char_probs, region
 
-    The main model gives the reading. The check models read the plate too;
-    readings that differ are returned as alternatives, which marks the result
-    as uncertain. On the benchmarks every wrong reading had a disagreement.
+
+def read_plate_fast(plate):
+    """Read a plate with fast-plate-ocr models: small transformers trained on
+    plates from 65+ countries.
+
+    If PLATE_OCR_INDIA_MODEL is set (a copy fine-tuned on Indian and blurry
+    plates) and its reading fits an Indian format, that reading is used, and
+    its own confidence decides whether it is uncertain. Otherwise the main
+    global model reads the plate and the check models read it too; readings
+    that differ are returned as alternatives, which marks the result as
+    uncertain.
     """
     rgb = cv2.cvtColor(plate, cv2.COLOR_BGR2RGB)
-    pred = get_plate_reader(app.config['PLATE_OCR_MODEL']).run(rgb, return_confidence=True)[0]
-    text = _clean(pred.plate)
+    models = [app.config['PLATE_OCR_MODEL']] + app.config['PLATE_OCR_CHECK_MODELS']
+    india = app.config['PLATE_OCR_INDIA_MODEL']
+    reading = None
+    if india and app.config['PLATE_FORMAT'] != 'any':
+        reading = _read_with(india, rgb)
+        if reading[2] == 'India':
+            # The global models misread most Indian plates, so their
+            # disagreement says little here; confidence alone flags doubt.
+            models = []
+        else:
+            reading = None
+    if reading is None:
+        reading = _read_with(models[0], rgb)
+        models = models[1:]
+    text, char_probs, region = reading
     if not text:
         return _reading()
     # The weakest character decides how far the whole reading can be trusted.
-    conf = np.asarray(pred.char_probs).ravel()[:len(pred.plate)].min()
-    region = pred.region if pred.region and (pred.region_prob or 0) >= 0.8 else None
-    others = [_clean(get_plate_reader(name).run(rgb)[0].plate) for name in app.config['PLATE_OCR_CHECK_MODELS']]
+    conf = float(np.min(char_probs)) if len(char_probs) else 0.0
+    others = [_read_with(name, rgb)[0] for name in models]
     alternatives = dict.fromkeys(t for t in others if t and t != text)
     return _reading(text, conf, region, alternatives)
 
