@@ -442,9 +442,51 @@ To use EasyOCR or Tesseract, install the optional packages listed in `requiremen
 pytest
 ```
 
-GitHub Actions runs the tests on Python 3.10, 3.11 and 3.12 for every push and pull request (`.github/workflows/tests.yml`); the **Tests** badge at the top shows the latest result on `main`. The **coverage** badge shows how much of the code the tests run, measured on Python 3.12 (`.coveragerc`): the app (`app.py`, `config.py`, `desk.py`, `i18n.py`, `plate_formats.py`, `storage.py`, `video.py`) and the training, evaluation and export scripts (`evaluate.py`, `export_models.py`, `plate_synth.py`, `train_plate_detector.py`, `train_plate_reader.py`). It also counts the helpers that build the browser demo (`web/build.py`) and the README charts (`docs/make_figures.py`); only the tests themselves are left out. Run `pytest --cov` to see it per file. CI also installs `onnx`, `onnxslim` and `onnx2torch` for the plate reader's export tests and the demo build; without them those tests are skipped.
+GitHub Actions runs the tests on Python 3.10, 3.11 and 3.12 for every push and pull request (`.github/workflows/tests.yml`); the **Tests** badge at the top shows the latest result on `main`. The **coverage** badge shows the share of code the tests run; see [Test coverage](#test-coverage).
 
 Most tests use a fake detector, covering upload errors, the optional vehicle filter, the confidence cut-off, uncertain flags and the JSON API. `tests/test_desk.py` covers the desk: storage, wildcard search, retention, watch-list alerts, review, log-in, roles, forgery protection, rate limits, API keys and Hindi. `tests/test_desk_routes.py` goes through the desk's pages one by one: safe redirects after log-in, the warning about the placeholder `SECRET_KEY`, log-out, missing and unreadable uploads, video uploads (and that the temporary copy is deleted), crops, review, the watch-list and alerts, enabling and disabling users, refused new users and the audit page. `tests/test_storage.py` tests `storage.py` on its own: crop shrinking, retention (including turning it off), search by time and review status, the dashboard counts by hour and by day, watch-list updates, API keys of disabled users, the audit trail and the `storage.py` command line. `tests/test_app_paths.py` reaches the rest of `app.py`: the EasyOCR and Tesseract readers with stand-in modules (so they run without either installed), how the Indian, main and check readers' results are combined, the old misspelled weights path, boxes outside the image, the rate-limit window, error answers, shrinking large result images, running behind a proxy (`TRUST_PROXY`) and starting the server with `python app.py`. `tests/test_video_tiles.py` covers the video vote and tracker, tiling and vehicle types, and `tests/test_video.py` runs `video.py` end to end on generated videos: tracking, voting, the annotated output and the command line with CSV and desk logging, including `python video.py` itself. The training and evaluation scripts are tested without downloading datasets or training real models: `tests/test_evaluate.py` runs every `evaluate.py` report on tiny generated datasets with a stand-in detector and reader, so the printed figures can be checked by hand; `tests/test_train_detector_export.py` uses a stand-in for Ultralytics' YOLO to check the downloads, the merged training set (group caps and pseudo-labelled vehicles), training and the export comparison; `tests/test_plate_synth.py` checks the synthetic plates and degradations; and `tests/test_train_reader.py` checks the Indian data splits (no plate in two splits), the replay crops, a short real training run of a tiny stand-in model, and the real fast-plate-ocr model converted to PyTorch with its trained weights written back into ONNX. `tests/test_web_build.py` builds the demo's files into a fake repository (float16 weights cast back to float32 inside the model, the readers' settings, the version hash the page uses to re-download, the shared district rule and the Hindi text), and `tests/test_make_figures.py` draws every README chart in both themes and checks its headline labels against the README's own figures. `test_real_model_finds_and_reads_plate` runs the shipped detector and plate reader on `tests/data/car.jpg` and expects `FAG643`. `tests/test_plate_formats.py` checks the plate-format rule, and two tests check that drawn Indian plates go to the Indian reader. The EasyOCR and Tesseract tests on real images are skipped if those are not installed.
+
+### Test coverage
+
+The tests run every line of every Python file in the repository: 1,828 lines, 100%. Only the tests themselves are not counted (`.coveragerc`). CI measures this on Python 3.12 for every push to `main` and publishes the figure for the **coverage** badge.
+
+| File | What it is | Lines | Lines run | Branches run | Tests |
+|---|---|---:|---:|---:|---|
+| `app.py` | Detection, reading, web page and JSON API | 337 | 100% | 99% | `test_app.py`, `test_app_paths.py` |
+| `desk.py` | Traffic desk pages | 177 | 100% | 98% | `test_desk.py`, `test_desk_routes.py` |
+| `storage.py` | Reading log, users, watch-list, audit trail | 183 | 100% | 100% | `test_storage.py`, `test_desk.py` |
+| `video.py` | Video files, webcams and streams | 129 | 100% | 100% | `test_video.py`, `test_video_tiles.py` |
+| `plate_formats.py` | Indian plate format rule | 67 | 100% | 100% | `test_plate_formats.py` |
+| `config.py`, `i18n.py` | Settings and Hindi text | 31 | 100% | 100% | all of the above, `test_web.py` |
+| `evaluate.py` | Accuracy reports | 235 | 100% | 100% | `test_evaluate.py` |
+| `train_plate_detector.py` | Detector training | 96 | 100% | 100% | `test_train_detector_export.py` |
+| `export_models.py` | Detector export | 58 | 100% | 100% | `test_train_detector_export.py` |
+| `train_plate_reader.py` | Indian reader training | 251 | 100% | 99% | `test_train_reader.py` |
+| `plate_synth.py` | Synthetic plates and blur | 103 | 100% | 100% | `test_plate_synth.py` |
+| `web/build.py` | Builds the browser demo's models | 64 | 100% | 100% | `test_web_build.py` |
+| `docs/make_figures.py` | Draws the README charts | 97 | 100% | 100% | `test_make_figures.py` |
+| **Total** | | **1,828** | **100%** | **99%** | 190 tests |
+
+To see it yourself:
+
+```sh
+pytest --cov --cov-report=term-missing             # lines run, per file, with any lines missed
+pytest --cov --cov-branch --cov-report=term-missing  # also both directions of every if and loop
+pytest --cov --cov-report=html                      # browsable report in htmlcov/
+```
+
+**What 100% does and does not mean.**
+
+- **Branches.** Every line runs, but 7 of 522 branches only ever go one way. For example, the tests submit the desk's log-in, home and users pages but never simply open them, never open the search page without filters, and never draw a plate whose reading is empty. `--cov-branch` lists them.
+- **Checked against deliberate mistakes.** A line that runs is not necessarily checked. While writing these tests, every file in the table except `config.py`, `i18n.py` and `plate_formats.py` was broken on purpose (71 small changes in all, such as skipping a check or swapping a value) to confirm a test fails. Every change was caught, after a few tests were strengthened. This was done by hand and is not part of CI.
+- **Stand-ins.** Most tests replace the detector, the plate readers, downloads and training with small stand-ins, so they run in seconds without a GPU. The real models are run by a few tests in `test_app.py` (the shipped detector and plate readers on a real photo and on drawn Indian plates) and by the plate reader conversion and export tests in `test_train_reader.py`. How accurate the models are is measured by `evaluate.py` (see [Results](#results)), not by the tests.
+- **Optional tools.** Some tests need tools that are not in `requirements.txt` and are skipped without them:
+  - `onnx`, `onnxslim` and `onnx2torch` for the plate reader export and the demo build (CI installs them);
+  - `easyocr` and `tesseract` for reading real images with those engines (CI does not install them, so 2 tests are skipped there).
+
+  Coverage stays at 100% without EasyOCR and Tesseract because `test_app_paths.py` covers their code with stand-ins.
+
+When you change the code, add tests that keep every line running. CI prints the per-file figures in its log for every push and pull request.
 
 ## Repository layout
 
