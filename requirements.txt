@@ -13,3 +13,4 @@ flask-wtf>=1.2
 sqlalchemy>=2.0
 # tests
 pytest
+pytest-cov  # coverage for the README badge

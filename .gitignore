@@ -13,3 +13,6 @@ instance/
 static/models/exported/
 deploy/.env
 web/models/
+.coverage
+coverage.json
+coverage-badge.json

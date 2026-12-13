@@ -18,6 +18,8 @@ concurrency:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # only used to update the coverage badge on the "badges" branch
     strategy:
       fail-fast: false
       matrix:
@@ -34,4 +36,27 @@ jobs:
           pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchvision
           pip install -r requirements.txt
       - name: Run the tests
-        run: pytest -q
+        run: pytest -q --cov --cov-report=term --cov-report=json
+      # On main, publish the coverage figure (Python 3.12 run) to the "badges"
+      # branch, which the README's coverage badge reads through Shields.io.
+      - name: Publish the coverage badge
+        if: matrix.python-version == '3.12' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python - <<'EOF'
+          import json
+          pct = json.load(open('coverage.json'))['totals']['percent_covered']
+          color = next(c for limit, c in [(90, 'brightgreen'), (80, 'green'), (70, 'yellowgreen'),
+                                          (60, 'yellow'), (50, 'orange'), (0, 'red')] if pct >= limit)
+          json.dump({'schemaVersion': 1, 'label': 'coverage', 'message': f'{pct:.0f}%', 'color': color},
+                    open('coverage-badge.json', 'w'))
+          print(f'coverage {pct:.1f}%')
+          EOF
+          mkdir badges && cp coverage-badge.json badges/coverage.json && cd badges
+          git init -q -b badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add coverage.json
+          git commit -qm "Coverage badge for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges
