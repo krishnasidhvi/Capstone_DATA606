@@ -17,6 +17,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - A [Test coverage](README.md#test-coverage) section in the README: coverage per file, how to measure it, and what 100% does and does not mean.
 - Tests that open the desk's log-in, home, search and users pages, draw a plate with no reading, and train until the data runs out. Branch coverage is now 100% too, and the coverage badge counts branches as well as lines.
 - Mutation testing in CI with [mutmut](https://github.com/boxed/mutmut) (`.github/workflows/mutation.yml`, settings in `setup.cfg`): on every push to `main`, thousands of small changes are made to the code and the share the tests catch is reported in the run's summary and a new **mutation score** badge. It is reported only and does not fail the build. The first run caught 82.8% (5,184 of 6,264). See [Mutation testing](README.md#mutation-testing).
+- Tests for the changes to `app.py` that survived mutation testing (`tests/test_app_exact.py`, 83 tests): box and tile edges, merging duplicate boxes, model settings, rounding, the Tesseract clean-up and the annotated image pixel for pixel.
 
 ### Removed
 
