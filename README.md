@@ -142,6 +142,49 @@ The first request downloads the three plate-reading models (about 15 MB in total
 
 Each detected plate is shown as a card with its close-up, the reading, the guessed region, and the detection and OCR confidence. Confident readings are green. Uncertain ones are orange, end in `?` on the photo, list the other models' readings under "Could also be", and should be checked against the close-up.
 
+### Reading Indian plates
+
+The Indian plate reader is on by default and ships with the repo (`static/models/plate_reader_india.onnx`), so there is nothing extra to install. Upload a photo as usual. Every plate is first read by the Indian reader, and if that reading fits an Indian format (`MH 12 AB 1234`, `DL 3C AB 1234`, `22 BH 1234 AA`) it is used:
+
+- the card shows **India** as the region;
+- the reading is uncertain (orange) when the reader is less than 70% sure of any character. There is no "Could also be" list, because the global readers misread most Indian plates;
+- plates that do not fit an Indian format go to the global reader as before.
+
+From the JSON API an Indian plate looks like this:
+
+```json
+{"plates": [{"text": "AP32AN1866", "region": "India", "uncertain": true,
+             "ocr_confidence": 0.272, "alternatives": [], ...}]}
+```
+
+To read plates from Python, on a whole photo or on a photo of just the plate:
+
+```python
+import cv2
+import app
+
+for plate in app.analyse(cv2.imread('car.jpg')):            # detect, then read
+    print(plate['text'], plate['region'], plate['uncertain'])
+
+print(app.read_plate(cv2.imread('plate_closeup.jpg')))      # read a plate crop
+# {'text': 'MH03AR5549', 'confidence': 0.36, 'region': 'India', 'alternatives': []}
+```
+
+Settings (environment variables):
+
+| To | Set |
+| --- | --- |
+| Treat every plate as Indian, even when the reading is a poor fit (only for photos you know are Indian: it garbles other plates, e.g. `FAG643` becomes `GA66430`) | `PLATE_FORMAT=india` |
+| Turn the Indian reader off, keeping the format rule | `PLATE_OCR_INDIA_MODEL=` (empty) |
+| Turn off both the Indian reader and the format rule | `PLATE_FORMAT=any` |
+| Use a reader you trained yourself | `PLATE_OCR_INDIA_MODEL=path/to/model.onnx` (with its `.yaml` beside it) |
+
+For example: `PLATE_FORMAT=india PORT=5001 python app.py`.
+
+**Getting a readable photo.** Readings get unreliable once the plate is less than about 20 px tall in the image, and below about 15 px most are wrong (see [Indian and blurry plates](#indian-and-blurry-plates)). Use the original camera file rather than one forwarded through a messaging app, which compresses it. Prefer moving closer or using the camera's optical zoom over digital zoom or cropping. Several shots of the same car give several chances at a confident reading.
+
+To re-train the Indian reader on your own or more data, see `train_plate_reader.py` under [Evaluating and re-training](#evaluating-and-re-training).
+
 ### JSON API
 
 ```sh
