@@ -493,24 +493,26 @@ Coverage shows which code the tests run, not whether they would notice if it wer
 
 CI runs it on every push to `main` (`.github/workflows/mutation.yml`, settings in `setup.cfg`); it takes about an hour, so it does not run on pull requests. The score is **only reported**, in the **mutation score** badge and in each run's summary, which has a table per file and the list of changes that survived. A low score does not fail the build.
 
-The latest full run in CI (December 2026) caught 5,053 of 6,264 changes: **80.7%**.
+The latest full run in CI (December 2026) caught 5,432 of 6,264 changes: **86.7%**.
 
 | File | Changes | Caught | Score |
 |---|---:|---:|---:|
+| `plate_formats.py` | 234 | 232 | 99.1% |
+| `plate_synth.py` | 913 | 894 | 97.9% |
 | `app.py` | 1,004 | 981 | 97.7% |
 | `train_plate_detector.py` | 388 | 347 | 89.4% |
-| `evaluate.py` | 1,045 | 924 | 88.4% |
-| `plate_formats.py` | 234 | 193 | 82.5% |
+| `evaluate.py` | 1,045 | 923 | 88.3% |
 | `video.py` | 522 | 426 | 81.6% |
 | `desk.py` | 116 | 94 | 81.0% |
 | `export_models.py` | 322 | 248 | 77.0% |
-| `train_plate_reader.py` | 1,042 | 793 | 76.1% |
+| `train_plate_reader.py` | 1,042 | 794 | 76.2% |
 | `i18n.py` | 8 | 6 | 75.0% |
 | `storage.py` | 670 | 487 | 72.7% |
-| `plate_synth.py` | 913 | 554 | 60.7% |
-| **Total** | **6,264** | **5,053** | **80.7%** |
+| **Total** | **6,264** | **5,432** | **86.7%** |
 
-`app.py` was at 73.5% (738 caught) in the first run; `tests/test_app_exact.py` was written for its survivors. Of the 23 left, none changes what the code does (an argument set to the value it already defaults to, for example).
+`app.py` (73.5% in the first run) and `plate_synth.py` (60.7%) have tests written for their survivors: `tests/test_app_exact.py` and `tests/test_plate_synth_exact.py`. Almost none of the changes left in them alter what the code does (an argument set to the value it already defaults to, or a colour Pillow would clamp to 0-255 anyway). One depends on the platform: drawing text half a pixel to the right changes the image on ARM but not on GitHub's x86 runners.
+
+`plate_formats.py`'s score moves between runs: 39 of its changes make its tests run close to the time limit, so they count as caught in some runs and as survivors in others. That moves the total by up to 0.6 points between runs of the same code.
 
 `config.py` holds only settings, so mutmut finds nothing to change in it. `web/build.py` and `docs/make_figures.py` are left out because their tests run them as scripts, which mutmut cannot trace back to a test.
 
