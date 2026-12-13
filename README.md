@@ -1,10 +1,13 @@
 # Number Plate Detection (DATA 606 Capstone Project)
 
+[![Live demo: try it in your browser](https://img.shields.io/badge/live%20demo-try%20it%20in%20your%20browser-e8590c?style=for-the-badge)](https://krishnasidhvi.github.io/Capstone_DATA606/)
+
 ![Python 3.10–3.12](https://img.shields.io/badge/python-3.10–3.12-3776ab) ![Detector: YOLO26s](https://img.shields.io/badge/detector-YOLO26s-257de0) ![Reader: fast-plate-ocr](https://img.shields.io/badge/reader-fast--plate--ocr-00b894) ![Web app: Flask](https://img.shields.io/badge/web%20app-Flask-666666)
 
 Automatic licence-plate recognition: upload a photo of a vehicle and get back its plate number, a close-up of each plate, and the photo with plates outlined. It also reads plates from video and camera streams. A logged-in **traffic desk** keeps a searchable log of readings, with a dashboard, a watch-list, and a queue where people check uncertain readings. The interface is in English and Hindi.
 
-**[Try it in your browser →](https://krishnasidhvi.github.io/Capstone_DATA606/)** ([हिन्दी में](https://krishnasidhvi.github.io/Capstone_DATA606/?lang=hi)) Upload a photo and read its plates. Nothing to install, and the photo never leaves your device.
+> **Live demo: <https://krishnasidhvi.github.io/Capstone_DATA606/>** ([हिन्दी में](https://krishnasidhvi.github.io/Capstone_DATA606/?lang=hi))
+> Upload a photo of a vehicle and read its number plates, including Indian plates. Nothing to install, and the photo never leaves your device.
 
 | Plates read exactly right | Indian plates read exactly right | Detection precision / recall on 882 unseen photos |
 | :---: | :---: | :---: |
@@ -174,9 +177,7 @@ For video, `video.py` follows each plate from frame to frame and combines its re
 
 ## Try it online
 
-**<https://krishnasidhvi.github.io/Capstone_DATA606/>**
-
-Choose a photo (or the sample) and the page shows each plate's close-up, its reading and region, and the photo with the plates outlined. It is in English and Hindi: the **हिन्दी / English** link switches language, the choice is remembered, and browsers set to Hindi get Hindi automatically (or link to [`?lang=hi`](https://krishnasidhvi.github.io/Capstone_DATA606/?lang=hi)). It runs the app's detector, readers and Indian format rule in the browser with [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/). The photo is never uploaded, and there is no server to run.
+Open **<https://krishnasidhvi.github.io/Capstone_DATA606/>** ([Hindi](https://krishnasidhvi.github.io/Capstone_DATA606/?lang=hi)). Choose a photo (or the sample) and the page shows each plate's close-up, its reading and region, and the photo with the plates outlined. It is in English and Hindi: the **हिन्दी / English** link switches language, the choice is remembered, and browsers set to Hindi get Hindi automatically (or link to [`?lang=hi`](https://krishnasidhvi.github.io/Capstone_DATA606/?lang=hi)). It runs the app's detector, readers and Indian format rule in the browser with [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/). The photo is never uploaded, and there is no server to run.
 
 - **First visit**: about 41 MB of models download once. The browser keeps them, so later visits are ready in under a second.
 - **Speed**: on a laptop, about 0.2 s per photo with WebGPU (Chrome, Edge, recent Safari) or 1–2 s on the CPU otherwise. Phones are slower.
@@ -203,6 +204,8 @@ python -m http.server -d web 8000    # then open http://localhost:8000
 
 ## Using the web app
 
+To just try the reader, use the [online demo](https://krishnasidhvi.github.io/Capstone_DATA606/); nothing needs installing. Run the app yourself for the JSON API, video, vehicle types and the traffic desk:
+
 1. Install Python 3.10–3.12.
 2. Install dependencies:
 
@@ -228,7 +231,7 @@ The page works on phones: the upload button opens the camera or the gallery. The
 
 ### Reading Indian plates
 
-The Indian plate reader is on by default and ships with the repo (`static/models/plate_reader_india.onnx`), so there is nothing extra to install. Upload a photo as usual. Every plate is first read by the Indian reader, and if that reading fits an Indian format (`MH 12 AB 1234`, `DL 3C AB 1234`, `22 BH 1234 AA`) it is used:
+The Indian plate reader is on by default, in the app and in the [online demo](https://krishnasidhvi.github.io/Capstone_DATA606/). It ships with the repo (`static/models/plate_reader_india.onnx`), so there is nothing extra to install. Upload a photo as usual. Every plate is first read by the Indian reader, and if that reading fits an Indian format (`MH 12 AB 1234`, `DL 3C AB 1234`, `22 BH 1234 AA`) it is used:
 
 - the card shows **India** as the region;
 - the reading is uncertain (orange) when the reader is less than 70% sure of any character. There is no "Could also be" list, because the global readers misread most Indian plates;
