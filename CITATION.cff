@@ -14,6 +14,7 @@ authors:
 repository-code: "https://github.com/krishnasidhvi/Capstone_DATA606"
 url: "https://krishnasidhvi.github.io/Capstone_DATA606/"
 license: AGPL-3.0-only
+version: "1.0"
 date-released: "2026-12-13"
 keywords:
   - license plate recognition
