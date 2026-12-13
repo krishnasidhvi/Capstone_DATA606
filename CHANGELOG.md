@@ -10,6 +10,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Tests for `video.py` (`tests/test_video.py`), and a CI coverage badge: test coverage of the app is 87% (`video.py` 54% → 99%).
 - Tests for the desk's pages (`tests/test_desk_routes.py`): `desk.py` 80% → 100%, the app as a whole 87% → 92%.
 - Tests for `storage.py` (`tests/test_storage.py`): `storage.py` 87% → 100%, the app as a whole 92% → 95%.
+- Tests for the rest of `app.py` (`tests/test_app_paths.py`): `app.py` 86% → 100%, the app as a whole 95% → 99%.
 
 ### Removed
 
