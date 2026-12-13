@@ -1,15 +1,10 @@
-# Coverage for the README badge: the code the app runs (app.py, config.py,
-# desk.py, i18n.py, plate_formats.py, storage.py, video.py, and any new app
-# module). Tests and the training, evaluation and export scripts have no tests
-# of their own and are not counted.
+# Coverage for the README badge: the app (app.py, config.py, desk.py, i18n.py,
+# plate_formats.py, storage.py, video.py) and the training, evaluation and
+# export scripts. Not counted: the tests themselves and the helper scripts that
+# build the demo (web/build.py) and the README figures (docs/make_figures.py).
 [run]
 source = .
 omit =
     tests/*
     web/*
     docs/*
-    evaluate.py
-    export_models.py
-    plate_synth.py
-    train_plate_detector.py
-    train_plate_reader.py

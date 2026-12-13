@@ -12,6 +12,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Tests for `storage.py` (`tests/test_storage.py`): `storage.py` 87% → 100%, the app as a whole 92% → 95%.
 - Tests for the rest of `app.py` (`tests/test_app_paths.py`): `app.py` 86% → 100%, the app as a whole 95% → 99%.
 - A test that runs `python video.py` as a program: `video.py` 99% → 100%, so every file of the app is now fully covered.
+- Tests for the training, evaluation and export scripts (`tests/test_evaluate.py`, `tests/test_train_detector_export.py`, `tests/test_plate_synth.py`, `tests/test_train_reader.py`), with stand-ins for the downloads and for YOLO. They are now counted in the coverage badge, which stays at 100%. CI installs `onnx`, `onnxslim` and `onnx2torch` so the plate reader's export is tested on the real model.
 
 ### Removed
 
@@ -22,6 +23,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Fixed
 
 - `export_models.py --int8` calibrated the plate detector on the notebook's character dataset; it now uses the plate dataset.
+- `evaluate.py` stopped with a division by zero when none of the photos in `--data-dir` had plates with text labels in `benchmark/plate_text.json`; it now reports detection and says OCR was not measured.
 
 ## [1.0] - 2026-12-13
 

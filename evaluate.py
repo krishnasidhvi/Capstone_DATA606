@@ -297,19 +297,23 @@ def main():
     n = len(ocr_rows)
     exact = sum(r[0] for r in ocr_rows)
     errs, chars = sum(r[1] for r in ocr_rows), sum(r[2] for r in ocr_rows)
-    print(f'\nOCR on {n} labelled plates')
-    print(f'  exact plate accuracy  {exact / n:.3f}  ({exact}/{n})')
-    print(f'  character accuracy    {1 - errs / chars:.3f}')
-    print(f'\nEnd to end (detected and read correctly)  {e2e_ok / max(e2e_n, 1):.3f}  ({e2e_ok}/{e2e_n})')
+    if not n:
+        # A data directory whose photos are not in benchmark/plate_text.json.
+        print('\nNo plates with text labels (benchmark/plate_text.json) in these photos: OCR not measured.')
+    else:
+        print(f'\nOCR on {n} labelled plates')
+        print(f'  exact plate accuracy  {exact / n:.3f}  ({exact}/{n})')
+        print(f'  character accuracy    {1 - errs / chars:.3f}')
+        print(f'\nEnd to end (detected and read correctly)  {e2e_ok / e2e_n:.3f}  ({e2e_ok}/{e2e_n})')
 
-    flagged = [r for r in ocr_rows if r[3]]
-    clear = [r for r in ocr_rows if not r[3]]
-    wrong = n - exact
-    print('\n"Uncertain" flag (low confidence or OCR models disagree)')
-    print(f'  flagged {len(flagged)}/{n} readings, catching {sum(not r[0] for r in flagged)} of {wrong} wrong readings')
-    if clear:
-        print(f'  unflagged readings exactly right: {sum(r[0] for r in clear) / len(clear):.3f}'
-              f'  ({sum(r[0] for r in clear)}/{len(clear)})')
+        flagged = [r for r in ocr_rows if r[3]]
+        clear = [r for r in ocr_rows if not r[3]]
+        wrong = n - exact
+        print('\n"Uncertain" flag (low confidence or OCR models disagree)')
+        print(f'  flagged {len(flagged)}/{n} readings, catching {sum(not r[0] for r in flagged)} of {wrong} wrong readings')
+        if clear:
+            print(f'  unflagged readings exactly right: {sum(r[0] for r in clear) / len(clear):.3f}'
+                  f'  ({sum(r[0] for r in clear)}/{len(clear)})')
 
     if args.independent:
         independent_ocr(pipeline)
