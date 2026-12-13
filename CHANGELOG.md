@@ -7,6 +7,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Added
 
 - `CHANGELOG.md`.
+- Tests for `video.py` (`tests/test_video.py`), and a CI coverage badge: test coverage of the app is 87% (`video.py` 54% → 99%).
 
 ## [1.0] - 2026-12-13
 
