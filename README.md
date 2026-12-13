@@ -492,6 +492,10 @@ The notebook's character detector (66 classes, `train2/`) reaches mAP50 0.31 aft
 
 Bug reports, fixes, translations and improvements are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, test and measure a change.
 
+## Citing
+
+To cite this project, use GitHub's **Cite this repository** button (on the right of the repository page), which gives APA and BibTeX from [CITATION.cff](CITATION.cff). Please also credit the datasets and models it builds on (see [Datasets and models](#datasets-and-models)).
+
 ## License
 
 This project is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). It matches the licence of the Ultralytics YOLO detector it is built on. You may use, change and share the code and the trained models. If you share a changed version, or run one as a service that other people use over a network, you must make its full source code available under the same licence.

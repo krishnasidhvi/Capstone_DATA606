@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Number Plate Reader: number plate recognition tuned for Indian plates"
+abstract: >-
+  Number plate recognition with a YOLO26 detector and plate-specific readers,
+  including a reader fine-tuned for Indian and blurry plates and an Indian
+  plate-format rule. It reads photos, video and camera streams, offers a
+  traffic desk for search, watch-lists and human review, and runs in the
+  browser as an online demo. Developed as a DATA 606 capstone project.
+authors:
+  - given-names: "Krishna Sidhvi"
+    family-names: "Nekkanti"
+repository-code: "https://github.com/krishnasidhvi/Capstone_DATA606"
+url: "https://krishnasidhvi.github.io/Capstone_DATA606/"
+license: AGPL-3.0-only
+date-released: "2026-12-13"
+keywords:
+  - license plate recognition
+  - number plate recognition
+  - ANPR
+  - Indian number plates
+  - YOLO
+  - OCR
+  - computer vision
+  - traffic management
