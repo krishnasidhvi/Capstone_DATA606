@@ -2,7 +2,7 @@
 
 [![Live demo: try it in your browser](https://img.shields.io/badge/live%20demo-try%20it%20in%20your%20browser-e8590c?style=for-the-badge)](https://krishnasidhvi.github.io/Capstone_DATA606/)
 
-[![Latest release](https://img.shields.io/github/v/release/krishnasidhvi/Capstone_DATA606?label=release&color=2ea44f)](https://github.com/krishnasidhvi/Capstone_DATA606/releases/latest) [![License: AGPL-3.0](https://img.shields.io/github/license/krishnasidhvi/Capstone_DATA606)](LICENSE) ![Python 3.10–3.12](https://img.shields.io/badge/python-3.10–3.12-3776ab) ![Detector: YOLO26s](https://img.shields.io/badge/detector-YOLO26s-257de0) ![Reader: fast-plate-ocr](https://img.shields.io/badge/reader-fast--plate--ocr-00b894) ![Web app: Flask](https://img.shields.io/badge/web%20app-Flask-666666)
+[![Tests](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/tests.yml) [![Latest release](https://img.shields.io/github/v/release/krishnasidhvi/Capstone_DATA606?label=release&color=2ea44f)](https://github.com/krishnasidhvi/Capstone_DATA606/releases/latest) [![License: AGPL-3.0](https://img.shields.io/github/license/krishnasidhvi/Capstone_DATA606)](LICENSE) ![Python 3.10–3.12](https://img.shields.io/badge/python-3.10–3.12-3776ab) ![Detector: YOLO26s](https://img.shields.io/badge/detector-YOLO26s-257de0) ![Reader: fast-plate-ocr](https://img.shields.io/badge/reader-fast--plate--ocr-00b894) ![Web app: Flask](https://img.shields.io/badge/web%20app-Flask-666666)
 
 Automatic licence-plate recognition: upload a photo of a vehicle and get back its plate number, a close-up of each plate, and the photo with plates outlined. It also reads plates from video and camera streams. A logged-in **traffic desk** keeps a searchable log of readings, with a dashboard, a watch-list, and a queue where people check uncertain readings. The interface is in English and Hindi.
 
@@ -441,6 +441,8 @@ To use EasyOCR or Tesseract, install the optional packages listed in `requiremen
 ```sh
 pytest
 ```
+
+GitHub Actions runs the tests on Python 3.10, 3.11 and 3.12 for every push and pull request (`.github/workflows/tests.yml`); the **Tests** badge at the top shows the latest result on `main`.
 
 Most tests use a fake detector, covering upload errors, the optional vehicle filter, the confidence cut-off, uncertain flags and the JSON API. `tests/test_desk.py` covers the desk: storage, wildcard search, retention, watch-list alerts, review, log-in, roles, forgery protection, rate limits, API keys and Hindi. `tests/test_video_tiles.py` covers the video vote and tracker, tiling and vehicle types. `test_real_model_finds_and_reads_plate` runs the shipped detector and plate reader on `tests/data/car.jpg` and expects `FAG643`. `tests/test_plate_formats.py` checks the plate-format rule, and two tests check that drawn Indian plates go to the Indian reader. The EasyOCR and Tesseract tests are skipped if those are not installed.
 
