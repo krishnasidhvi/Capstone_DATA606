@@ -41,6 +41,14 @@ def get_model():
     return YOLO(path)
 
 
+@lru_cache(maxsize=4)
+def get_plate_reader(name):
+    """Load a plate-specific OCR model once (downloaded on first use)."""
+    from fast_plate_ocr import LicensePlateRecognizer
+
+    return LicensePlateRecognizer(name, device='cpu')
+
+
 @lru_cache(maxsize=1)
 def get_reader():
     """Load the EasyOCR reader once (downloads its models on first use)."""
@@ -111,6 +119,40 @@ def _clean(text):
     return re.sub(r'[^A-Z0-9]', '', text.upper())
 
 
+def plate_crop(image, box):
+    """Crop a plate for OCR, with the margin the configured engine works best with."""
+    x1, y1, x2, y2 = box
+    pad = app.config['OCR_PAD']
+    px, py = int((x2 - x1) * pad), int((y2 - y1) * pad)
+    return image[max(0, y1 - py):y2 + py, max(0, x1 - px):x2 + px]
+
+
+def _reading(text='', confidence=0.0, region=None, alternatives=()):
+    return {'text': text, 'confidence': float(confidence), 'region': region,
+            'alternatives': list(alternatives)}
+
+
+def read_plate_fast(plate):
+    """Read a plate with fast-plate-ocr: small transformers trained on plates
+    from 65+ countries.
+
+    The main model gives the reading. The check models read the plate too;
+    readings that differ are returned as alternatives, which marks the result
+    as uncertain. On the benchmarks every wrong reading had a disagreement.
+    """
+    rgb = cv2.cvtColor(plate, cv2.COLOR_BGR2RGB)
+    pred = get_plate_reader(app.config['PLATE_OCR_MODEL']).run(rgb, return_confidence=True)[0]
+    text = _clean(pred.plate)
+    if not text:
+        return _reading()
+    # The weakest character decides how far the whole reading can be trusted.
+    conf = np.asarray(pred.char_probs).ravel()[:len(pred.plate)].min()
+    region = pred.region if pred.region and (pred.region_prob or 0) >= 0.8 else None
+    others = [_clean(get_plate_reader(name).run(rgb)[0].plate) for name in app.config['PLATE_OCR_CHECK_MODELS']]
+    alternatives = dict.fromkeys(t for t in others if t and t != text)
+    return _reading(text, conf, region, alternatives)
+
+
 def read_plate_easyocr(plate):
     gray = cv2.cvtColor(plate, cv2.COLOR_BGR2GRAY)
     # Plate crops are often tiny; scale to a fixed height before OCR.
@@ -118,7 +160,7 @@ def read_plate_easyocr(plate):
     gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
     found = get_reader().readtext(gray, allowlist=PLATE_CHARS)
     if not found:
-        return '', 0.0
+        return _reading()
 
     def top(box):
         return min(p[1] for p in box)
@@ -136,7 +178,7 @@ def read_plate_easyocr(plate):
     # Confidence of the reading: per-segment scores weighted by length.
     chars = sum(len(_clean(t)) for _, t, _ in kept)
     conf = sum(c * len(_clean(t)) for _, t, c in kept) / chars if chars else 0.0
-    return text, float(conf)
+    return _reading(text, conf)
 
 
 def read_plate_tesseract(plate):
@@ -154,28 +196,42 @@ def read_plate_tesseract(plate):
     words = [(w, float(c)) for w, c in zip(data['text'], data['conf']) if _clean(w) and float(c) >= 0]
     text = _clean(''.join(w for w, _ in words))
     conf = sum(c for _, c in words) / len(words) / 100 if words else 0.0
-    return text, conf
+    return _reading(text, conf)
 
 
 def read_plate(plate):
-    """OCR a cropped plate. Returns (text, confidence 0-1); text is A-Z/0-9 only."""
-    if app.config['OCR_ENGINE'] == 'tesseract':
+    """OCR a cropped plate. Returns a dict: 'text' (A-Z/0-9 only), 'confidence'
+    (0-1), 'region' (country, or None) and 'alternatives' (other readings)."""
+    engine = app.config['OCR_ENGINE']
+    if engine == 'tesseract':
         return read_plate_tesseract(plate)
-    return read_plate_easyocr(plate)
+    if engine == 'easyocr':
+        return read_plate_easyocr(plate)
+    return read_plate_fast(plate)
 
 
 # --- pipeline and output -----------------------------------------------------
+
+def is_uncertain(reading):
+    """A reading needs checking if it is very short, low-confidence, or the
+    OCR models disagree about it."""
+    return (len(reading['text']) < 2
+            or reading['confidence'] < app.config['OCR_MIN_CONFIDENCE']
+            or bool(reading['alternatives']))
+
 
 def analyse(image):
     """Detect and read every plate. Returns JSON-friendly dicts plus crops."""
     plates = []
     for plate in detect_plates(image):
-        text, ocr_conf = read_plate(plate['crop'])
+        reading = read_plate(plate_crop(image, plate['box']))
         plates.append({
-            'text': text,
+            'text': reading['text'],
+            'alternatives': reading['alternatives'],
+            'region': reading['region'],
             'detection_confidence': round(plate['confidence'], 3),
-            'ocr_confidence': round(ocr_conf, 3),
-            'uncertain': len(text) < 2 or ocr_conf < app.config['OCR_MIN_CONFIDENCE'],
+            'ocr_confidence': round(reading['confidence'], 3),
+            'uncertain': is_uncertain(reading),
             'box': list(plate['box']),
             'crop': plate['crop'],
         })

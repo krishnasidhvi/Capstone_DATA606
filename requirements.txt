@@ -2,9 +2,10 @@ flask>=3.0
 gunicorn>=21.2
 numpy
 opencv-python-headless>=4.8
-easyocr>=1.7
-pytesseract>=0.3.10  # optional, OCR_ENGINE=tesseract
-ultralytics>=8.0
+fast-plate-ocr[onnx]>=1.1
+# easyocr>=1.7        # optional, OCR_ENGINE=easyocr
+# pytesseract>=0.3.10 # optional, OCR_ENGINE=tesseract (plus the tesseract binary)
+ultralytics>=8.4  # 8.4 or later is needed to load the YOLO26 detector
 # boilerplate kept from the starter template (forms.py, models.py)
 flask-wtf>=1.2
 sqlalchemy>=2.0

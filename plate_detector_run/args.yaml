@@ -1,8 +1,8 @@
 task: detect
 mode: train
-model: yolov8n.pt
-data: datasets/plates/data.yaml
-epochs: 30
+model: yolo26s.pt
+data: datasets/plates_merged/data.yaml
+epochs: 25
 time: null
 patience: 100
 batch: 16
@@ -13,12 +13,12 @@ cache: false
 device: mps
 workers: 4
 project: runs
-name: plates
+name: y26s_merged
 exist_ok: true
 pretrained: true
 cls_remap: true
 optimizer: auto
-verbose: true
+verbose: false
 seed: 0
 deterministic: true
 single_cls: false

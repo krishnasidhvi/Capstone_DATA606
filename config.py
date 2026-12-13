@@ -7,28 +7,43 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'change-me-in-production')
 # Reject uploads larger than 16 MB.
 MAX_CONTENT_LENGTH = 16 * 1024 * 1024
 
-# Weights of the YOLOv8 licence-plate detector (class 0 = licence plate).
+# Weights of the YOLO licence-plate detector (class 0 = licence plate,
+# class 1 = vehicle).
 PLATE_MODEL_PATH = os.environ.get(
     'PLATE_MODEL_PATH',
     os.path.join(BASE_DIR, 'static', 'models', 'plate_detector.pt'),
 )
 
+# OCR engine: 'fast-plate-ocr' (default; a model trained on licence plates),
+# 'easyocr' or 'tesseract' (general-purpose OCR, much less accurate here).
+OCR_ENGINE = os.environ.get('OCR_ENGINE', 'fast-plate-ocr').lower()
+
+# fast-plate-ocr model name (see its model zoo).
+PLATE_OCR_MODEL = os.environ.get('PLATE_OCR_MODEL', 'cct-s-v2-global-model')
+
+# Extra fast-plate-ocr models that double-check each reading (comma-separated;
+# empty to disable). A reading they disagree with is flagged as uncertain.
+PLATE_OCR_CHECK_MODELS = [m.strip() for m in os.environ.get(
+    'PLATE_OCR_CHECK_MODELS', 'cct-xs-v2-global-model,cct-s-v1-global-model').split(',') if m.strip()]
+
+# Margin added around a detected plate before OCR, as a fraction of its size.
+# fast-plate-ocr reads slightly better with 5%; the others with a tight crop.
+OCR_PAD = float(os.environ.get('OCR_PAD', '0.05' if OCR_ENGINE == 'fast-plate-ocr' else '0'))
+
 # Only used when OCR_ENGINE is 'tesseract'. Leave empty to use the one on PATH.
 TESSERACT_CMD = os.environ.get('TESSERACT_CMD', '')
 
-# 'easyocr' (default, more accurate on plates) or 'tesseract'.
-OCR_ENGINE = os.environ.get('OCR_ENGINE', 'easyocr').lower()
-
-# Minimum detector confidence for a plate. With the vehicle filter, on the
-# test split 0.35 gives precision 0.93 / recall 0.87, against 0.87 / 0.89 at
-# YOLO's default 0.25 (see evaluate.py).
+# Minimum detector confidence for a plate (see evaluate.py for its effect).
 DETECTION_CONFIDENCE = float(os.environ.get('DETECTION_CONFIDENCE', '0.35'))
 
-# Keep a plate only if it lies on a detected vehicle (drops signs/posters).
-# Images with no detected vehicle, such as plate close-ups, keep every plate.
-REQUIRE_VEHICLE = os.environ.get('REQUIRE_VEHICLE', '1') != '0'
+# Set to 1 to keep a plate only if it lies on a detected vehicle (drops signs
+# and posters; images with no detected vehicle keep every plate). Off by
+# default: with the current detector it removes almost no false detections
+# and loses a few plates in close-ups (see README).
+REQUIRE_VEHICLE = os.environ.get('REQUIRE_VEHICLE', '0') == '1'
 
-# Readings with a lower OCR confidence (0-1) are flagged as uncertain. On the
-# benchmark, readings at or above 0.5 are exactly right 60% of the time,
-# against 26% for all readings.
-OCR_MIN_CONFIDENCE = float(os.environ.get('OCR_MIN_CONFIDENCE', '0.5'))
+# Readings with a lower OCR confidence (0-1) are flagged as uncertain, as are
+# readings the check models disagree with. fast-plate-ocr: confidence of its
+# least certain character. EasyOCR: mean segment confidence.
+OCR_MIN_CONFIDENCE = float(os.environ.get(
+    'OCR_MIN_CONFIDENCE', '0.7' if OCR_ENGINE == 'fast-plate-ocr' else '0.5'))

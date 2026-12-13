@@ -1,0 +1,605 @@
+{
+ "description": "Independent OCR check: plate text for 50 plate boxes sampled from the test split of the Hugging Face dataset keremberke/license-plate-object-detection (CC BY 4.0), transcribed by eye. Mostly Vietnamese car and motorbike plates, plus plates from several other countries. None of these images is in the Roboflow License Plates dataset.",
+ "plates": [
+  {
+   "image": "CarLongPlate857_jpg.rf.5168a72840445692c41cf3f802cf0f71.jpg",
+   "box": [
+    164,
+    145,
+    280,
+    176
+   ],
+   "text": [
+    "51F04877"
+   ]
+  },
+  {
+   "image": "CarLongPlate923_jpg.rf.d439aa5f4a6cdf5203d2fdc3747cb078.jpg",
+   "box": [
+    272,
+    259,
+    357,
+    283
+   ],
+   "text": [
+    "51A72110"
+   ]
+  },
+  {
+   "image": "CarLongPlate324_jpg.rf.c5d4eb20cc2b86c9df1b94485614b455.jpg",
+   "box": [
+    275,
+    206,
+    368,
+    235
+   ],
+   "text": [
+    "51G49539"
+   ]
+  },
+  {
+   "image": "CarLongPlate905_jpg.rf.eafc735fd533b7be3b4d5c2a61cf2ddd.jpg",
+   "box": [
+    221,
+    199,
+    326,
+    234
+   ],
+   "text": [
+    "51A05227"
+   ]
+  },
+  {
+   "image": "CarLongPlate844_jpg.rf.4a1aac55f3fcb5a1d0f0f9173f6255c9.jpg",
+   "box": [
+    185,
+    144,
+    295,
+    173
+   ],
+   "text": [
+    "51G51332"
+   ]
+  },
+  {
+   "image": "CarLongPlate934_jpg.rf.885ec5c91cc79a34c402c0dd0c9c177d.jpg",
+   "box": [
+    190,
+    244,
+    310,
+    269
+   ],
+   "text": [
+    "51A96141"
+   ]
+  },
+  {
+   "image": "CarLongPlate587_jpg.rf.e0d120635feb388a04607d1714c5b40a.jpg",
+   "box": [
+    163,
+    111,
+    274,
+    145
+   ],
+   "text": [
+    "51F44614"
+   ]
+  },
+  {
+   "image": "CarLongPlate366_jpg.rf.7f995e1acbaa92ce5c0351e63ec5eb89.jpg",
+   "box": [
+    205,
+    106,
+    316,
+    145
+   ],
+   "text": [
+    "51F61712"
+   ]
+  },
+  {
+   "image": "CarLongPlate893_jpg.rf.40d64fc41559d8e3aceeef9ffa142705.jpg",
+   "box": [
+    277,
+    190,
+    355,
+    217
+   ],
+   "text": [
+    "51F27809"
+   ]
+  },
+  {
+   "image": "CarLongPlate578_jpg.rf.e5134379dcbd22d7d7bcc7adb7e482dc.jpg",
+   "box": [
+    163,
+    123,
+    281,
+    156
+   ],
+   "text": [
+    "61A22959"
+   ]
+  },
+  {
+   "image": "CarLongPlate738_jpg.rf.a22456912a40dcdc368e51a5cb6f3dd4.jpg",
+   "box": [
+    217,
+    223,
+    327,
+    257
+   ],
+   "text": [
+    "51F59011"
+   ]
+  },
+  {
+   "image": "CarLongPlate760_jpg.rf.1229253b976e337b93ea5872ebf9eacf.jpg",
+   "box": [
+    193,
+    233,
+    307,
+    270
+   ],
+   "text": [
+    "51A89714"
+   ]
+  },
+  {
+   "image": "CarLongPlate537_jpg.rf.317a3668cbf1c4c18628c0c4561d2b4e.jpg",
+   "box": [
+    207,
+    216,
+    310,
+    243
+   ],
+   "text": [
+    "51F07973"
+   ]
+  },
+  {
+   "image": "CarLongPlate114_jpg.rf.44026602b5045a15d8d0c909ee0eb32a.jpg",
+   "box": [
+    313,
+    124,
+    376,
+    149
+   ],
+   "text": [
+    "51F06532"
+   ]
+  },
+  {
+   "image": "CarLongPlate263_jpg.rf.2ed7b26344d688a92c14acce1c4280c2.jpg",
+   "box": [
+    214,
+    200,
+    325,
+    228
+   ],
+   "text": [
+    "52Y6490"
+   ]
+  },
+  {
+   "image": "CarLongPlate903_jpg.rf.3441b3ad8a22fbfae999ce537a67afc3.jpg",
+   "box": [
+    190,
+    86,
+    296,
+    112
+   ],
+   "text": [
+    "60A35981"
+   ]
+  },
+  {
+   "image": "CarLongPlate554_jpg.rf.6e13b3db9f258d284d7463691091193d.jpg",
+   "box": [
+    201,
+    143,
+    301,
+    174
+   ],
+   "text": [
+    "51F22029"
+   ]
+  },
+  {
+   "image": "CarLongPlate972_jpg.rf.b1eb4cf3efb8dcbd82960962d8f3ef96.jpg",
+   "box": [
+    145,
+    244,
+    245,
+    270
+   ],
+   "text": [
+    "51F78904"
+   ]
+  },
+  {
+   "image": "CarLongPlate681_jpg.rf.7800832a8d024d81e27593455dfa566b.jpg",
+   "box": [
+    207,
+    203,
+    314,
+    227
+   ],
+   "text": [
+    "51F88270"
+   ]
+  },
+  {
+   "image": "CarLongPlate291_jpg.rf.3099f1944687fc35519c6225806a8fe7.jpg",
+   "box": [
+    240,
+    193,
+    337,
+    226
+   ],
+   "text": [
+    "51G51332"
+   ]
+  },
+  {
+   "image": "CarLongPlate732_jpg.rf.5badfcaf959db60c399d28d5b5bd122e.jpg",
+   "box": [
+    249,
+    160,
+    334,
+    182
+   ],
+   "text": [
+    "60A35981"
+   ]
+  },
+  {
+   "image": "CarLongPlate660_jpg.rf.113a09fc504c2e91933c53e1d89d30f2.jpg",
+   "box": [
+    246,
+    210,
+    345,
+    238
+   ],
+   "text": [
+    "51F59881"
+   ]
+  },
+  {
+   "image": "CarLongPlate685_jpg.rf.3218dec79de5ae88623b3035e3fabf85.jpg",
+   "box": [
+    262,
+    196,
+    364,
+    231
+   ],
+   "text": [
+    "51A69172"
+   ]
+  },
+  {
+   "image": "CarLongPlate488_jpg.rf.c9ea5829d5924b5a891da7716e5fe11e.jpg",
+   "box": [
+    214,
+    201,
+    328,
+    234
+   ],
+   "text": [
+    "51F59011"
+   ]
+  },
+  {
+   "image": "xemay1817_jpg.rf.eb408b98b4f14af2b39f3d13532f112d.jpg",
+   "box": [
+    166,
+    110,
+    233,
+    159
+   ],
+   "text": [
+    "60B734176"
+   ]
+  },
+  {
+   "image": "xemay246_jpg.rf.66569ba9d26b7196247ba267fb27ef84.jpg",
+   "box": [
+    202,
+    147,
+    295,
+    233
+   ],
+   "text": [
+    "95G101643"
+   ]
+  },
+  {
+   "image": "xemay1063_jpg.rf.557c9b7c011f40d996c96ec825ae199a.jpg",
+   "box": [
+    222,
+    49,
+    310,
+    127
+   ],
+   "text": [
+    "59L223164"
+   ]
+  },
+  {
+   "image": "xemay1670_jpg.rf.637ee4eb9342b822443327448adc0ee2.jpg",
+   "box": [
+    255,
+    58,
+    346,
+    140
+   ],
+   "text": [
+    "54T14995"
+   ]
+  },
+  {
+   "image": "xemay1860_jpg.rf.92bd23637d8a1ce1b4fee1fff0e80eaa.jpg",
+   "box": [
+    213,
+    144,
+    256,
+    176
+   ],
+   "text": [
+    "59D149489"
+   ]
+  },
+  {
+   "image": "xemay938_jpg.rf.936f95a97a74b20376c1e5117fa29c91.jpg",
+   "box": [
+    179,
+    120,
+    276,
+    202
+   ],
+   "text": [
+    "51S93114"
+   ]
+  },
+  {
+   "image": "xemay2213_jpg.rf.88a553ac3541414f1ea497f93a7f2d2f.jpg",
+   "box": [
+    208,
+    165,
+    257,
+    216
+   ],
+   "text": [
+    "59P112875"
+   ]
+  },
+  {
+   "image": "xemay1493_jpg.rf.e9e2bb9b5d73bbe749664c99aae76309.jpg",
+   "box": [
+    230,
+    123,
+    324,
+    198
+   ],
+   "text": [
+    "59F182787"
+   ]
+  },
+  {
+   "image": "xemay873_jpg.rf.f055f110491ed1da97413a0358cee22d.jpg",
+   "box": [
+    129,
+    135,
+    227,
+    216
+   ],
+   "text": [
+    "59C246326"
+   ]
+  },
+  {
+   "image": "xemay882_jpg.rf.f7e2fc6e7942572f9c741b9d3b2fd53f.jpg",
+   "box": [
+    148,
+    161,
+    248,
+    241
+   ],
+   "text": [
+    "59FA00982"
+   ]
+  },
+  {
+   "image": "Cars167_png_jpg.rf.964f131b7d569f52f971639dca2e6e75.jpg",
+   "box": [
+    175,
+    253,
+    326,
+    284
+   ],
+   "text": [
+    "15LK10898"
+   ]
+  },
+  {
+   "image": "Cars351_png_jpg.rf.ba91bc44799765a08e23c3f8a735f313.jpg",
+   "box": [
+    248,
+    47,
+    367,
+    128
+   ],
+   "text": [
+    "CB7R605"
+   ]
+  },
+  {
+   "image": "Cars211_png_jpg.rf.1d20f81ba8c9c9888e9235ce677191e1.jpg",
+   "box": [
+    27,
+    63,
+    386,
+    234
+   ],
+   "text": [
+    "F65022"
+   ]
+  },
+  {
+   "image": "Cars86_png_jpg.rf.b653decd46a9dbcf123f1bbed97a3fbf.jpg",
+   "box": [
+    331,
+    175,
+    446,
+    203
+   ],
+   "text": [
+    "MH14DX9937"
+   ]
+  },
+  {
+   "image": "Cars430_png_jpg.rf.cc81e9da088207dfbb7d0dbc67e536d1.jpg",
+   "box": [
+    37,
+    158,
+    115,
+    196
+   ],
+   "text": [
+    "BCG986"
+   ]
+  },
+  {
+   "image": "Cars192_png_jpg.rf.f0bffda6688122e87748dd200bff03d3.jpg",
+   "box": [
+    107,
+    149,
+    210,
+    172
+   ],
+   "text": [
+    "E4GLE"
+   ]
+  },
+  {
+   "image": "Cars111_png_jpg.rf.00f2467c49618fbdee24da5518724702.jpg",
+   "box": [
+    318,
+    164,
+    477,
+    203
+   ],
+   "text": [
+    "MH20EE7598"
+   ]
+  },
+  {
+   "image": "Cars12_png_jpg.rf.0599c40e18985f0ceb5a650514271bbe.jpg",
+   "box": [
+    121,
+    81,
+    276,
+    116
+   ],
+   "text": [
+    "MH12BG7237"
+   ]
+  },
+  {
+   "image": "Cars118_png_jpg.rf.b9e1d2ec45d67cffd2cbea3d51109066.jpg",
+   "box": [
+    192,
+    164,
+    393,
+    216
+   ],
+   "text": [
+    "JA62UAR"
+   ]
+  },
+  {
+   "image": "0123f836ce94678a_jpg.rf.a4560a971afedbcca7b93b503da1f2c3.jpg",
+   "box": [
+    326,
+    505,
+    510,
+    544
+   ],
+   "text": [
+    "R290BNC"
+   ]
+  },
+  {
+   "image": "002519f868563098_jpg.rf.aed617724276e4ed6a9610ef466d8f4f.jpg",
+   "box": [
+    200,
+    481,
+    299,
+    548
+   ],
+   "text": [
+    "YUR678S"
+   ]
+  },
+  {
+   "image": "0026c246d5c33bea_jpg.rf.cb6fbb0bcffa333131c0dfedce9f3a40.jpg",
+   "box": [
+    394,
+    477,
+    466,
+    503
+   ],
+   "text": [
+    "B137012"
+   ]
+  },
+  {
+   "image": "0002a5b67e5f0909_jpg.rf.faf1b011433d7eefbc249c76e730e2aa.jpg",
+   "box": [
+    317,
+    498,
+    413,
+    526
+   ],
+   "text": [
+    "DS08PCZ"
+   ]
+  },
+  {
+   "image": "021d0fd9b41f8d4b_jpg.rf.1d03a2a14404ac2dbd60c6aa400fc6f1.jpg",
+   "box": [
+    206,
+    242,
+    796,
+    533
+   ],
+   "text": [
+    "AAT5827"
+   ]
+  },
+  {
+   "image": "00c82d64185293a7_jpg.rf.c0ff76d5c1b3e4e1d3937a57dd18bb84.jpg",
+   "box": [
+    413,
+    410,
+    537,
+    456
+   ],
+   "text": [
+    "BE33TA"
+   ]
+  },
+  {
+   "image": "0039ac4bfb8bd69d_jpg.rf.783c2a6fc20088e138d4ef130553d64c.jpg",
+   "box": [
+    605,
+    522,
+    747,
+    555
+   ],
+   "text": [
+    "PN52XLL"
+   ]
+  }
+ ]
+}

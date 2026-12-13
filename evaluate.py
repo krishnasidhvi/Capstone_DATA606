@@ -1,15 +1,20 @@
 """Measure the plate pipeline on the Roboflow License Plates dataset.
 
-    python evaluate.py [--split test|valid|all] [--ocr-engine easyocr|tesseract]
+    python evaluate.py [--split test|valid|all] [--ocr-engine ...] [--independent]
 
 Reports
   * detection precision/recall of licence plates (IoU >= 0.5): YOLO's
-    defaults, plus the on-vehicle filter, plus the app's confidence cut-off;
+    defaults, the app's confidence cut-off, and the optional on-vehicle filter;
   * OCR accuracy on the hand-labelled plates in benchmark/plate_text.json,
     read from the labelled boxes (so OCR is measured on its own);
   * end-to-end accuracy: labelled plates that were both detected and read
     correctly;
-  * how OCR accuracy depends on OCR confidence, to pick OCR_MIN_CONFIDENCE.
+  * how well the "uncertain" flag separates wrong readings from right ones.
+
+With --independent it also uses the test split of a different dataset
+(downloaded to datasets/plates_extra/ on first use): OCR on the 50
+hand-labelled plates of benchmark/plate_text_independent.json, and plate
+detection on all 882 photos.
 
 Note: the shipped weights were selected on the valid split, so `test` is the
 unbiased detection figure. OCR is not trained on either split.
@@ -73,11 +78,53 @@ def match(preds, gts, thr=0.5):
     return pairs
 
 
+def independent_ocr(pipeline):
+    from train_plate_detector import download_extra_dataset
+    data_dir = download_extra_dataset(['test'])
+    plates = json.load(open(os.path.join(ROOT, 'benchmark', 'plate_text_independent.json')))['plates']
+    exact = errs = chars = flagged = caught = 0
+    for p in plates:
+        image = cv2.imread(os.path.join(data_dir, 'test', p['image']))
+        reading = pipeline.read_plate(pipeline.plate_crop(image, p['box']))
+        e, n = char_errors(reading['text'], p['text'])
+        ok = reading['text'] in p['text']
+        exact, errs, chars = exact + ok, errs + e, chars + n
+        flagged += pipeline.is_uncertain(reading)
+        caught += pipeline.is_uncertain(reading) and not ok
+    n = len(plates)
+    print(f'\nIndependent OCR check on {n} plates from another dataset')
+    print(f'  exact plate accuracy  {exact / n:.3f}  ({exact}/{n})')
+    print(f'  character accuracy    {1 - errs / chars:.3f}')
+    print(f'  flagged uncertain {flagged}/{n}, catching {caught} of {n - exact} wrong readings')
+
+
+def independent_detection(pipeline):
+    """Plate detection on the extra dataset's test split (882 photos), which no
+    shipped model is trained on. It labels plates only."""
+    from train_plate_detector import download_extra_dataset
+    test_dir = os.path.join(download_extra_dataset(['test']), 'test')
+    coco = json.load(open(os.path.join(test_dir, '_annotations.coco.json')))
+    gts = {}
+    for ann in coco['annotations']:
+        x, y, w, h = ann['bbox']
+        gts.setdefault(ann['image_id'], []).append((x, y, x + w, y + h))
+    tp = fp = fn = 0
+    for item in coco['images']:
+        preds = pipeline.detect_plates(cv2.imread(os.path.join(test_dir, item['file_name'])))
+        boxes = gts.get(item['id'], [])
+        pairs = match(preds, boxes)
+        tp, fp, fn = tp + len(pairs), fp + len(preds) - len(pairs), fn + len(boxes) - len(pairs)
+    print(f"\nIndependent detection check on {len(coco['images'])} photos from another dataset (app settings)")
+    print(f'  precision {tp / max(tp + fp, 1):.3f}  recall {tp / max(tp + fn, 1):.3f}  (TP {tp}, FP {fp}, FN {fn})')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--data-dir', default=os.path.join(ROOT, 'datasets', 'plates'))
     parser.add_argument('--split', default='test', choices=['test', 'valid', 'all'])
-    parser.add_argument('--ocr-engine', default=None, choices=['easyocr', 'tesseract'])
+    parser.add_argument('--ocr-engine', default=None, choices=['fast-plate-ocr', 'easyocr', 'tesseract'])
+    parser.add_argument('--independent', action='store_true',
+                        help='also check OCR and detection on a different dataset (downloads 22 MB)')
     args = parser.parse_args()
 
     if not os.path.exists(os.path.join(args.data_dir, 'data.yaml')):
@@ -87,6 +134,9 @@ def main():
     import app as pipeline
     if args.ocr_engine:
         pipeline.app.config['OCR_ENGINE'] = args.ocr_engine
+        fast = args.ocr_engine == 'fast-plate-ocr'
+        pipeline.app.config['OCR_PAD'] = 0.05 if fast else 0.0
+        pipeline.app.config['OCR_MIN_CONFIDENCE'] = 0.7 if fast else 0.5
 
     splits = ['test', 'valid'] if args.split == 'all' else [args.split]
     labels = json.load(open(os.path.join(ROOT, 'benchmark', 'plate_text.json')))['plates']
@@ -94,10 +144,11 @@ def main():
 
     conf = pipeline.app.config['DETECTION_CONFIDENCE']
     # (label, require_vehicle, min_confidence) -> [tp, fp, fn]
+    on_vehicle = pipeline.app.config['REQUIRE_VEHICLE']
     variants = [
         ('YOLO default (conf 0.25)', False, 0.25),
-        ('+ on-vehicle filter', True, 0.25),
-        (f'+ on-vehicle, conf {conf:.2f} (app)', True, conf),
+        (f'conf {conf:.2f}', False, conf),
+        (f'conf {conf:.2f} + on-vehicle filter', True, conf),
     ]
     det = {v: [0, 0, 0] for v in variants}
     ocr_rows, e2e_ok, e2e_n = [], 0, 0
@@ -122,19 +173,20 @@ def main():
                 if not accepted:
                     continue
                 # OCR alone, on the labelled box.
-                text, conf = pipeline.read_plate(image[g[1]:g[3], g[0]:g[2]])
+                reading = pipeline.read_plate(pipeline.plate_crop(image, g))
+                text = reading['text']
                 errors, length = char_errors(text, accepted)
-                ocr_rows.append((text in accepted, errors, length, conf))
+                ocr_rows.append((text in accepted, errors, length, pipeline.is_uncertain(reading)))
                 # Full pipeline.
                 e2e_n += 1
                 if j in pairs:
-                    e2e_text, _ = pipeline.read_plate(preds[pairs[j]]['crop'])
-                    e2e_ok += e2e_text in accepted
+                    e2e = pipeline.read_plate(pipeline.plate_crop(image, preds[pairs[j]]['box']))
+                    e2e_ok += e2e['text'] in accepted
 
     print(f"Split: {args.split}   OCR engine: {pipeline.app.config['OCR_ENGINE']}\n")
     print('Plate detection (IoU >= 0.5)')
     for v in variants:
-        label, (tp, fp, fn) = v[0], det[v]
+        label, (tp, fp, fn) = v[0] + (' (app)' if v[1:] == (on_vehicle, conf) else ''), det[v]
         print(f'  {label:<32} precision {tp / max(tp + fp, 1):.3f}  recall {tp / max(tp + fn, 1):.3f}'
               f'  (TP {tp}, FP {fp}, FN {fn})')
 
@@ -146,11 +198,18 @@ def main():
     print(f'  character accuracy    {1 - errs / chars:.3f}')
     print(f'\nEnd to end (detected and read correctly)  {e2e_ok / max(e2e_n, 1):.3f}  ({e2e_ok}/{e2e_n})')
 
-    print('\nOCR confidence threshold: readings kept vs. their accuracy')
-    for thr in (0.0, 0.3, 0.5, 0.7, 0.9):
-        kept = [r for r in ocr_rows if r[3] >= thr]
-        if kept:
-            print(f'  >= {thr:.1f}: {len(kept):3d}/{n} kept, {sum(r[0] for r in kept) / len(kept):.3f} exact')
+    flagged = [r for r in ocr_rows if r[3]]
+    clear = [r for r in ocr_rows if not r[3]]
+    wrong = n - exact
+    print('\n"Uncertain" flag (low confidence or OCR models disagree)')
+    print(f'  flagged {len(flagged)}/{n} readings, catching {sum(not r[0] for r in flagged)} of {wrong} wrong readings')
+    if clear:
+        print(f'  unflagged readings exactly right: {sum(r[0] for r in clear) / len(clear):.3f}'
+              f'  ({sum(r[0] for r in clear)}/{len(clear)})')
+
+    if args.independent:
+        independent_ocr(pipeline)
+        independent_detection(pipeline)
 
 
 if __name__ == '__main__':
