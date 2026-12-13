@@ -493,32 +493,36 @@ Coverage shows which code the tests run, not whether they would notice if it wer
 
 CI runs it on every push to `main` (`.github/workflows/mutation.yml`, settings in `setup.cfg`); it takes about an hour, so it does not run on pull requests. The score is **only reported**, in the **mutation score** badge and in each run's summary, which has a table per file and the list of changes that survived. A low score does not fail the build.
 
-The first full run, before the CI settings were final, caught 5,184 of 6,264 changes: **82.8%**.
+The latest full run in CI (December 2026) caught 5,053 of 6,264 changes: **80.7%**.
 
 | File | Changes | Caught | Score |
 |---|---:|---:|---:|
-| `plate_formats.py` | 234 | 230 | 98.3% |
-| `train_plate_reader.py` | 1,042 | 996 | 95.6% |
+| `app.py` | 1,004 | 981 | 97.7% |
 | `train_plate_detector.py` | 388 | 347 | 89.4% |
 | `evaluate.py` | 1,045 | 924 | 88.4% |
+| `plate_formats.py` | 234 | 193 | 82.5% |
 | `video.py` | 522 | 426 | 81.6% |
 | `desk.py` | 116 | 94 | 81.0% |
 | `export_models.py` | 322 | 248 | 77.0% |
-| `plate_synth.py` | 913 | 689 | 75.5% |
+| `train_plate_reader.py` | 1,042 | 793 | 76.1% |
 | `i18n.py` | 8 | 6 | 75.0% |
-| `app.py` | 1,004 | 738 | 73.5% |
-| `storage.py` | 670 | 486 | 72.5% |
-| **Total** | **6,264** | **5,184** | **82.8%** |
+| `storage.py` | 670 | 487 | 72.7% |
+| `plate_synth.py` | 913 | 554 | 60.7% |
+| **Total** | **6,264** | **5,053** | **80.7%** |
+
+`app.py` was at 73.5% (738 caught) in the first run; `tests/test_app_exact.py` was written for its survivors. Of the 23 left, none changes what the code does (an argument set to the value it already defaults to, for example).
 
 `config.py` holds only settings, so mutmut finds nothing to change in it. `web/build.py` and `docs/make_figures.py` are left out because their tests run them as scripts, which mutmut cannot trace back to a test.
 
-Not every survivor is a gap in the tests. Some changes make no difference to what the code does: from the first run, `argmax(-1)` changed to `argmax(+1)` on a two-dimensional array (the same axis), a reworded `--help` text, or the detector told to print progress. Others are real gaps: changing `and` to `or` in the check that a plate's centre lies inside a vehicle's box (`vehicle_types` in `app.py`) survived, because no test has a plate whose centre is within the vehicle's width but not its height, or the reverse. The list in the CI summary is a place to look for tests worth adding, not a list of bugs.
+Not every survivor is a gap in the tests. Some changes make no difference to what the code does: `argmax(-1)` changed to `argmax(+1)` on a two-dimensional array (the same axis), a reworded `--help` text, or the detector told to print progress. Others were real gaps: changing `and` to `or` in the check that a plate's centre lies inside a vehicle's box (`vehicle_types` in `app.py`) survived the first run, because no test had a plate whose centre is within the vehicle's width but not its height; `test_app_exact.py` now has one. The list in the CI summary is a place to look for tests worth adding, not a list of bugs.
 
-To run it yourself (Linux or macOS; about an hour on 4 cores):
+A change counts as caught by timing out only if its tests run more than 5 times as long as usual plus 10 seconds (`setup.cfg`). With mutmut's default allowance of 1 second, tests that take milliseconds were cut off on GitHub's runners and wrongly counted as caught.
+
+To run it yourself (about an hour on 4 cores). Use Linux, as CI does: on macOS, test processes that mutmut starts after OpenCV, PyTorch or ONNX Runtime are loaded crash. In Docker on a Mac, some hang and are wrongly counted as timeouts, which raised the score by about 6 points in a trial run.
 
 ```sh
 pip install mutmut==3.10.0
-mutmut run                       # results are kept in mutants/, so a second run only retests what changed
+mutmut run                       # results are kept in mutants/
 mutmut results                   # the changes that survived
 mutmut show <name>               # the change itself, as a diff
 ```
