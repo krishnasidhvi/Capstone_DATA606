@@ -12,3 +12,4 @@ instance/
 *.onnx.tmp
 static/models/exported/
 deploy/.env
+web/models/

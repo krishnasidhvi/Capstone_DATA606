@@ -4,6 +4,8 @@
 
 Automatic licence-plate recognition: upload a photo of a vehicle and get back its plate number, a close-up of each plate, and the photo with plates outlined. It also reads plates from video and camera streams. A logged-in **traffic desk** keeps a searchable log of readings, with a dashboard, a watch-list, and a queue where people check uncertain readings. The interface is in English and Hindi.
 
+**[Try it in your browser →](https://krishnasidhvi.github.io/Capstone_DATA606/)** Upload a photo and read its plates. Nothing to install, and the photo never leaves your device.
+
 | Plates read exactly right | Indian plates read exactly right | Detection precision / recall on 882 unseen photos |
 | :---: | :---: | :---: |
 | **96%** (was 26%) | **87%** (was 28%) | **0.98 / 0.99** (was 0.77 / 0.84) |
@@ -26,6 +28,7 @@ This release turns the plate reader into a tool for traffic management in India:
 | Traffic desk for staff: logging, search, CSV export, dashboard, review queue, watch-list alerts | | [Traffic desk](#traffic-desk) |
 | Log-in with three roles, audit log, 30-day retention, rate limits, forgery protection, API keys | | [Privacy and lawful use](#privacy-and-lawful-use) |
 | Hindi interface and a layout that works on phones | | [Using the web app](#using-the-web-app) |
+| A public demo page that runs the models in the visitor's browser | Same readings as the app on 393 of 400 test plates | [Try it online](#try-it-online) |
 | Docker image with HTTPS through Caddy; detector export to ONNX, OpenVINO and TensorRT | Detector 1.3× faster with ONNX, 1.6× with OpenVINO | [Deploying](#deploying) |
 
 Earlier releases added the YOLO26s detector, the plate-specific reader and the fine-tuned Indian reader.
@@ -168,6 +171,34 @@ For video, `video.py` follows each plate from frame to frame and combines its re
 | About 16 px | 30% | **46%** |
 
 **Known limits.** Small plates are the main weakness (see also the Indian results above): when benchmark plates are shrunk to half size, exact readings fall from 96% to about 60%, and super-resolution does not recover them. The second dataset is mostly Vietnamese plates plus Open Images photos, so the detection figures say less about other countries.
+
+## Try it online
+
+**<https://krishnasidhvi.github.io/Capstone_DATA606/>**
+
+Choose a photo (or the sample) and the page shows each plate's close-up, its reading and region, and the photo with the plates outlined. It runs the app's detector, readers and Indian format rule in the browser with [ONNX Runtime Web](https://onnxruntime.ai/docs/tutorials/web/). The photo is never uploaded, and there is no server to run.
+
+- **First visit**: about 41 MB of models download once. The browser keeps them, so later visits are ready in under a second.
+- **Speed**: on a laptop, about 0.2 s per photo with WebGPU (Chrome, Edge, recent Safari) or 1–2 s on the CPU otherwise. Phones are slower.
+- **Same results as the app**: the page runs the same code path, ported to JavaScript (`web/pipeline.js`). This was tested against the Python app on 140 photos and 400 plate boxes:
+
+  | Check | Same as the app |
+  | --- | --- |
+  | Plates found | 171 of 171 (plus 1 extra low-confidence box) |
+  | Reading of the plates found | 163 of 171; the others are uncertain readings in both |
+  | Reading of 400 labelled boxes and Indian crops | 393 of 400, with the same accuracy (306 right in both) |
+  | Uncertain flag | 399 of 400 boxes |
+
+  The small differences come from resizing images slightly differently from OpenCV.
+- **Differences from the app**: on photos larger than 1920 px, plates are looked for in a 1920 px copy (to keep phones fast) and read from the full photo. The page has no vehicle type, video, API or traffic desk; use the app for those.
+
+The page is published by `.github/workflows/pages.yml` on every push to main that changes it or the models. To try it locally:
+
+```sh
+pip install onnx onnxslim pyyaml     # plus requirements.txt
+python web/build.py                  # exports the models to web/models/
+python -m http.server -d web 8000    # then open http://localhost:8000
+```
 
 ## Using the web app
 
@@ -419,6 +450,7 @@ Most tests use a fake detector, covering upload errors, the optional vehicle fil
 | `i18n.py` | Hindi interface text |
 | `Dockerfile`, `deploy/` | Container image, and Docker Compose with Caddy for HTTPS |
 | `export_models.py` | Exports the detector to ONNX, OpenVINO, TensorRT and other formats |
+| `web/`, `.github/workflows/pages.yml` | The in-browser demo page (`pipeline.js` is the JavaScript port of the pipeline), its model build script, and the workflow that publishes it |
 | `static/models/plate_detector.pt` | Trained plate-detector weights used by the app |
 | `evaluate.py`, `benchmark/` | Evaluation script and two sets of hand-labelled plate text |
 | `train_plate_detector.py` | Re-trains the plate detector |

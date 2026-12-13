@@ -1,0 +1,55 @@
+# Publishes the in-browser demo (web/) to GitHub Pages:
+# https://krishnasidhvi.github.io/Capstone_DATA606/
+# The models are built from the repo on each run (web/build.py), so the page
+# always uses the same detector, readers and plate rule as the app.
+name: Publish browser demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'static/models/**'
+      - 'plate_formats.py'
+      - 'config.py'
+      - 'tests/data/car.jpg'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install export tools
+        run: |
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install "ultralytics>=8.4" onnx onnxslim onnxruntime "fast-plate-ocr[onnx]>=1.1,<2" pyyaml
+      - name: Build the models
+        run: python web/build.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
