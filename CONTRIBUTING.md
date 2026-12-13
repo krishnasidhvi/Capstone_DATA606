@@ -2,6 +2,8 @@
 
 Thanks for helping improve the number plate reader. Bug reports, fixes, better translations, test photos you have the rights to, and new features are all welcome.
 
+Everyone taking part is expected to follow the [code of conduct](CODE_OF_CONDUCT.md).
+
 ## Reporting a bug or asking for a feature
 
 Open an [issue](https://github.com/krishnasidhvi/Capstone_DATA606/issues). For a wrong or missing reading, include:
