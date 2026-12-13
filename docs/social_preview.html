@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- The repo's social preview card (docs/images/social_preview.png, 1280 x 640).
+     To redraw it, open this page in Chrome with a 1280 x 640 window and take a
+     screenshot, e.g. with Playwright: page.setViewportSize({width: 1280, height: 640}). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 640px; overflow: hidden; font-family: system-ui, "Noto Sans", "Kohinoor Devanagari", sans-serif;
+         background: #101418; color: #f2f4f7; display: flex; align-items: center; padding: 0 72px; gap: 56px; }
+  .text { flex: 1; }
+  .kicker { color: #ffb066; font-weight: 600; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 64px; line-height: 1.05; margin: 14px 0 6px; letter-spacing: -.01em; }
+  .hindi { font-size: 30px; color: #c8ced6; margin-bottom: 22px; }
+  .tag { font-size: 25px; line-height: 1.4; color: #d7dce2; max-width: 680px; }
+  .stats { display: flex; gap: 34px; margin: 30px 0 28px; }
+  .stat b { display: block; font-size: 44px; color: #6fd08c; }
+  .stat span { font-size: 18px; color: #aab2bc; }
+  .url { font-size: 21px; color: #8fb6ff; }
+  .shot { position: relative; width: 416px; height: 416px; border-radius: 14px; overflow: hidden; flex: none;
+          box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+  .shot img { display: block; width: 416px; height: 416px; }
+  /* the detector's box for this photo: [148, 170, 309, 285] */
+  .box { position: absolute; left: 148px; top: 170px; width: 161px; height: 115px; border: 4px solid #22c55e; border-radius: 2px; }
+  .label { position: absolute; left: 144px; top: 128px; background: #22c55e; color: #000; font: 700 26px ui-monospace, Menlo, monospace;
+           padding: 3px 10px; border-radius: 3px; }
+</style>
+</head>
+<body>
+  <div class="text">
+    <div class="kicker">DATA 606 Capstone Project</div>
+    <h1>Number Plate Reader</h1>
+    <div class="hindi" lang="hi">नंबर प्लेट रीडर · भारतीय प्लेटों के लिए</div>
+    <div class="tag">Reads Indian and international plates from photos, video and camera streams, with a traffic desk for search and review.</div>
+    <div class="stats">
+      <div class="stat"><b>96%</b><span>plates read exactly</span></div>
+      <div class="stat"><b>87%</b><span>Indian plates read exactly</span></div>
+      <div class="stat"><b>0.98</b><span>detection precision</span></div>
+    </div>
+    <div class="url">Try it in your browser · krishnasidhvi.github.io/Capstone_DATA606</div>
+  </div>
+  <div class="shot">
+    <img src="../tests/data/car.jpg" alt="">
+    <div class="box"></div>
+    <div class="label">FAG643</div>
+  </div>
+</body>
+</html>
