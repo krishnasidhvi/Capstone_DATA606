@@ -32,7 +32,7 @@ The first run downloads the plate-reading models (about 20 MB). Training and som
 1. Fork the repository and create a branch from `main`.
 2. Keep each pull request to one change, and add or update tests for it (`tests/`). Most tests use a fake detector, so they run in a few seconds without a GPU.
 3. Run `pytest`. Every test must pass; tests that need EasyOCR or Tesseract are skipped if those are not installed.
-4. Update the README when you change what the app does, its settings or its results.
+4. Update the README when you change what the app does, its settings or its results, and add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
 5. Open a pull request against `main` that says what changed, why, and how you checked it.
 
 ### Changes that affect accuracy

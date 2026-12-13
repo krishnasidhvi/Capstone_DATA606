@@ -14,6 +14,7 @@
 - [ ] **Detection or reading changes** are made in both `app.py` / `plate_formats.py` and `web/pipeline.js`, or I explain why the demo does not need them.
 - [ ] **New interface text** has a Hindi translation in `i18n.py`.
 - [ ] The README is updated if behaviour, settings or results changed.
+- [ ] `CHANGELOG.md` has a line under **Unreleased** for user-visible changes.
 - [ ] No secrets, desk databases, datasets, or photos I do not have the right to share are included.
 - [ ] I agree to license this contribution under [AGPL-3.0](https://github.com/krishnasidhvi/Capstone_DATA606/blob/main/LICENSE), as described in [CONTRIBUTING.md](https://github.com/krishnasidhvi/Capstone_DATA606/blob/main/CONTRIBUTING.md).
 
