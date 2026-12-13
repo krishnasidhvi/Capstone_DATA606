@@ -15,6 +15,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Tests for the training, evaluation and export scripts (`tests/test_evaluate.py`, `tests/test_train_detector_export.py`, `tests/test_plate_synth.py`, `tests/test_train_reader.py`), with stand-ins for the downloads and for YOLO. They are now counted in the coverage badge, which stays at 100%. CI installs `onnx`, `onnxslim` and `onnx2torch` so the plate reader's export is tested on the real model.
 - Tests for `web/build.py` (`tests/test_web_build.py`) and `docs/make_figures.py` (`tests/test_make_figures.py`). Every Python file in the repository is now counted in the coverage badge, at 100%.
 - A [Test coverage](README.md#test-coverage) section in the README: coverage per file, how to measure it, and what 100% does and does not mean.
+- Tests that open the desk's log-in, home, search and users pages, draw a plate with no reading, and train until the data runs out. Branch coverage is now 100% too, and the coverage badge counts branches as well as lines.
 
 ### Removed
 

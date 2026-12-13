@@ -1,7 +1,9 @@
-# Coverage for the README badge: every Python file in the repository except
+# Coverage for the README badge: lines and branches of every Python file in the repository except
 # the tests themselves (the app, the training, evaluation and export scripts,
 # and the helpers that build the browser demo and the README figures).
 [run]
 source = .
+# Count both directions of every if and loop, not only lines.
+branch = True
 omit =
     tests/*

@@ -231,3 +231,48 @@ def test_audit_page_lists_actions_for_admins_only(client):
     client.post('/desk/logout')
     login(client, 'ann', 'officer')
     assert client.get('/desk/audit').status_code == 403
+
+
+# --- opening the pages (GET) --------------------------------------------------------------------
+
+def test_login_page_shows_the_form(client):
+    page = client.get('/desk/login').data.decode()
+    assert 'name="username"' in page and 'type="password"' in page
+    assert storage.audit_log() == []                         # opening the page is not a log-in attempt
+
+
+def test_home_page_offers_upload_to_officers_only(client):
+    storage.watch('KA01AB1234', 'stolen', 'ann')
+    storage.log_reading(reading('KA01AB1234'), 'gate-1')
+    login(client, 'ann', 'officer')
+    page = client.get('/desk/').data.decode()
+    assert 'name="media"' in page                            # the upload form
+    assert 'KA01AB1234' in page and 'stolen' in page        # open watch-list alerts are shown
+    assert 'Readings are deleted after 30 days' in page
+    assert 'log' not in actions()                            # nothing logged by opening it
+
+    client.post('/desk/logout')
+    login(client, 'vic', 'viewer')
+    page = client.get('/desk/').data.decode()
+    assert 'name="media"' not in page and 'KA01AB1234' in page
+
+
+def test_search_without_filters_lists_the_latest_100_and_is_not_audited(client):
+    for n in range(101):
+        rid, _ = storage.log_reading(reading(f'KA01AB{n:04d}'), 'gate-1')
+    login(client, 'vic', 'viewer')
+    page = client.get('/desk/search').data.decode()
+    assert 'KA01AB0100' in page and 'KA01AB0001' in page
+    assert 'KA01AB0000' not in page                          # the oldest of 101 is left off
+    assert 'search' not in actions()
+    client.get('/desk/search?plate=KA01AB0000')
+    assert actions()[0] == 'search'                          # a filtered search is audited
+
+
+def test_users_page_lists_accounts_for_admins(client):
+    login(client, 'root', 'admin')
+    storage.add_user('olga', PASSWORD, 'officer')
+    page = client.get('/desk/users').data.decode()
+    assert 'olga' in page and 'root' in page and 'New API key' in page and 'Add user' in page
+    assert 'class="notice"' not in page                      # no error message
+    assert actions() == ['login']                            # opening it changes nothing

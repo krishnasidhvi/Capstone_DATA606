@@ -448,12 +448,12 @@ Most tests use a fake detector, covering upload errors, the optional vehicle fil
 
 ### Test coverage
 
-The tests run every line of every Python file in the repository: 1,828 lines, 100%. Only the tests themselves are not counted (`.coveragerc`). CI measures this on Python 3.12 for every push to `main` and publishes the figure for the **coverage** badge.
+The tests run every line of every Python file in the repository (1,828 lines) and take both directions of every `if` and loop (522 branches): 100% of each. Only the tests themselves are not counted (`.coveragerc`). CI measures this on Python 3.12 for every push to `main` and publishes the figure for the **coverage** badge.
 
 | File | What it is | Lines | Lines run | Branches run | Tests |
 |---|---|---:|---:|---:|---|
-| `app.py` | Detection, reading, web page and JSON API | 337 | 100% | 99% | `test_app.py`, `test_app_paths.py` |
-| `desk.py` | Traffic desk pages | 177 | 100% | 98% | `test_desk.py`, `test_desk_routes.py` |
+| `app.py` | Detection, reading, web page and JSON API | 337 | 100% | 100% | `test_app.py`, `test_app_paths.py` |
+| `desk.py` | Traffic desk pages | 177 | 100% | 100% | `test_desk.py`, `test_desk_routes.py` |
 | `storage.py` | Reading log, users, watch-list, audit trail | 183 | 100% | 100% | `test_storage.py`, `test_desk.py` |
 | `video.py` | Video files, webcams and streams | 129 | 100% | 100% | `test_video.py`, `test_video_tiles.py` |
 | `plate_formats.py` | Indian plate format rule | 67 | 100% | 100% | `test_plate_formats.py` |
@@ -461,24 +461,23 @@ The tests run every line of every Python file in the repository: 1,828 lines, 10
 | `evaluate.py` | Accuracy reports | 235 | 100% | 100% | `test_evaluate.py` |
 | `train_plate_detector.py` | Detector training | 96 | 100% | 100% | `test_train_detector_export.py` |
 | `export_models.py` | Detector export | 58 | 100% | 100% | `test_train_detector_export.py` |
-| `train_plate_reader.py` | Indian reader training | 251 | 100% | 99% | `test_train_reader.py` |
+| `train_plate_reader.py` | Indian reader training | 251 | 100% | 100% | `test_train_reader.py` |
 | `plate_synth.py` | Synthetic plates and blur | 103 | 100% | 100% | `test_plate_synth.py` |
 | `web/build.py` | Builds the browser demo's models | 64 | 100% | 100% | `test_web_build.py` |
 | `docs/make_figures.py` | Draws the README charts | 97 | 100% | 100% | `test_make_figures.py` |
-| **Total** | | **1,828** | **100%** | **99%** | 190 tests |
+| **Total** | | **1,828** | **100%** | **100%** | 196 tests |
 
 To see it yourself:
 
 ```sh
-pytest --cov --cov-report=term-missing             # lines run, per file, with any lines missed
-pytest --cov --cov-branch --cov-report=term-missing  # also both directions of every if and loop
-pytest --cov --cov-report=html                      # browsable report in htmlcov/
+pytest --cov --cov-report=term-missing   # lines and branches run, per file, with anything missed
+pytest --cov --cov-report=html           # browsable report in htmlcov/
 ```
 
 **What 100% does and does not mean.**
 
-- **Branches.** Every line runs, but 7 of 522 branches only ever go one way. For example, the tests submit the desk's log-in, home and users pages but never simply open them, never open the search page without filters, and never draw a plate whose reading is empty. `--cov-branch` lists them.
-- **Checked against deliberate mistakes.** A line that runs is not necessarily checked. While writing these tests, every file in the table except `config.py`, `i18n.py` and `plate_formats.py` was broken on purpose (71 small changes in all, such as skipping a check or swapping a value) to confirm a test fails. Every change was caught, after a few tests were strengthened. This was done by hand and is not part of CI.
+- **Branches.** Branches are counted as well as lines, so a test that only ever takes one side of an `if` leaves the figure below 100%.
+- **Checked against deliberate mistakes.** A line that runs is not necessarily checked. While writing these tests, every file in the table except `config.py`, `i18n.py` and `plate_formats.py` was broken on purpose (77 small changes in all, such as skipping a check or swapping a value) to confirm a test fails. Every change was caught, after a few tests were strengthened. This was done by hand and is not part of CI.
 - **Stand-ins.** Most tests replace the detector, the plate readers, downloads and training with small stand-ins, so they run in seconds without a GPU. The real models are run by a few tests in `test_app.py` (the shipped detector and plate readers on a real photo and on drawn Indian plates) and by the plate reader conversion and export tests in `test_train_reader.py`. How accurate the models are is measured by `evaluate.py` (see [Results](#results)), not by the tests.
 - **Optional tools.** Some tests need tools that are not in `requirements.txt` and are skipped without them:
   - `onnx`, `onnxslim` and `onnx2torch` for the plate reader export and the demo build (CI installs them);
@@ -486,7 +485,7 @@ pytest --cov --cov-report=html                      # browsable report in htmlco
 
   Coverage stays at 100% without EasyOCR and Tesseract because `test_app_paths.py` covers their code with stand-ins.
 
-When you change the code, add tests that keep every line running. CI prints the per-file figures in its log for every push and pull request.
+When you change the code, add tests that keep every line and branch running. CI prints the per-file figures in its log for every push and pull request.
 
 ## Repository layout
 

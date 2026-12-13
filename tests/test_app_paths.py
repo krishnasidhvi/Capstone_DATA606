@@ -241,6 +241,16 @@ def test_large_result_images_are_shrunk_to_1280_pixels():
     assert size(app_module._data_uri(np.zeros((1000, 2560, 3), np.uint8))) == (1000, 2560)   # no limit
 
 
+def test_plates_without_a_reading_are_outlined_but_not_labelled():
+    image = np.full((200, 400, 3), 255, np.uint8)
+    plate = {'box': [50, 80, 250, 140], 'text': '', 'uncertain': True}
+    out = app_module.annotate_image(image, [plate])
+    assert tuple(out[80, 150]) == (0, 165, 255)                  # orange box: uncertain
+    assert (out[:78] == 255).all()                               # nothing drawn above it: no label
+    labelled = app_module.annotate_image(image, [{**plate, 'text': 'AB12'}])
+    assert (labelled[:78] != 255).any()                          # with text, the label goes above the box
+
+
 # --- a fresh copy of app.py: behind a proxy, and started as a program ----------------------------
 
 def fresh_app(monkeypatch, run_name, **settings):

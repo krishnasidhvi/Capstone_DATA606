@@ -197,6 +197,20 @@ def test_training_keeps_only_a_better_checkpoint(training, monkeypatch):
     assert len(saved) == 1 and len(exported) == 1
 
 
+def test_training_that_runs_out_of_data_exports_the_best_so_far(training, monkeypatch):
+    # The data stream never ends in practice; if a loader did, the best checkpoint is still exported.
+    import itertools
+
+    tmp_path, _, exported = training
+    real = torch.utils.data.DataLoader
+    monkeypatch.setattr(torch.utils.data, 'DataLoader', lambda *a, **k: itertools.islice(real(*a, **k), 600))
+    monkeypatch.setattr(sys, 'argv', ['train_plate_reader.py', '--steps', '1000', '--batch', '2', '--workers', '0',
+                                      '--device', 'cpu'])
+    tpr.main()
+    assert json.load(open(tmp_path / 'runs' / 'plate_reader' / 'best.json'))['step'] == 500
+    assert len(exported) == 1
+
+
 def test_running_train_plate_reader_py_as_a_program(monkeypatch):
     monkeypatch.setattr(sys, 'argv', ['train_plate_reader.py', '--steps', 'lots'])
     with pytest.raises(SystemExit):
@@ -218,6 +232,9 @@ def test_trained_weights_are_written_back_into_the_onnx_model(tmp_path):
         plate, region = model(torch.from_numpy(x))
     original = ort.InferenceSession(onnx_path).run(['plate'], {'input': x})[0]
     assert np.abs(plate.numpy() - original).max() < 1e-4      # the converted model gives the same answers
+    with torch.no_grad():
+        again = model(torch.from_numpy(x[::-1].copy()))[0]   # reshapes reuse their cached shapes
+    assert np.abs(again.numpy() - original[::-1]).max() < 1e-4
 
     # training changes the parameters only; the graph's constants (buffers) stay as they are
     torch.manual_seed(0)
