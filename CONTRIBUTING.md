@@ -10,7 +10,7 @@ Open an [issue](https://github.com/krishnasidhvi/Capstone_DATA606/issues). For a
 - where it happened (app, API, video, desk or online demo), and your browser for the demo;
 - the photo, **only if** it is yours to share. Plate numbers are personal data: crop or blur anything you may not publish, and never post photos of other people's vehicles that identify them without their consent. A description and the plate's size in pixels usually help as much.
 
-Please do not report security problems in public issues. Contact the maintainer privately through their GitHub profile instead.
+Please do not report security problems in public issues. Report them privately with the **Report a vulnerability** button on the [Security tab](https://github.com/krishnasidhvi/Capstone_DATA606/security); only the maintainers can see the report.
 
 ## Setting up
 
