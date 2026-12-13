@@ -1,10 +1,7 @@
-# Coverage for the README badge: the app (app.py, config.py, desk.py, i18n.py,
-# plate_formats.py, storage.py, video.py) and the training, evaluation and
-# export scripts. Not counted: the tests themselves and the helper scripts that
-# build the demo (web/build.py) and the README figures (docs/make_figures.py).
+# Coverage for the README badge: every Python file in the repository except
+# the tests themselves (the app, the training, evaluation and export scripts,
+# and the helpers that build the browser demo and the README figures).
 [run]
 source = .
 omit =
     tests/*
-    web/*
-    docs/*
