@@ -488,6 +488,10 @@ The notebook's character detector (66 classes, `train2/`) reaches mAP50 0.31 aft
 - Character detection, used by the notebooks: <https://universe.roboflow.com/alphabettraining/character-detection-iis85/dataset/2> (CC BY 4.0)
 - Plate reader: fast-plate-ocr (MIT licence); the Indian reader is fine-tuned from its `cct-s-v2-global-model`. Detector: Ultralytics YOLO26 (AGPL-3.0); vehicle types: the COCO-pretrained YOLO26n (AGPL-3.0).
 
+## Contributing
+
+Bug reports, fixes, translations and improvements are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up, test and measure a change.
+
 ## License
 
 This project is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). It matches the licence of the Ultralytics YOLO detector it is built on. You may use, change and share the code and the trained models. If you share a changed version, or run one as a service that other people use over a network, you must make its full source code available under the same licence.
