@@ -339,7 +339,7 @@ Plate numbers, together with times and places, are personal data. In India they 
 - **The desk keeps data only for `RETENTION_DAYS`.** Set `STORE_CROPS=0` to keep no images at all. Every access is in the audit log. Sessions expire after 8 hours, cookies are HTTP-only and same-site, and every form is protected against cross-site request forgery.
 - **A person checks before anyone acts.** The reader still makes mistakes, especially on small, blurred or unusual plates. Treat a reading or an alert as a lead to verify against the close-up and the vehicle, never as proof for a fine or a stop.
 - **Vehicle owner lookups** (Vahan, e-Challan and similar government systems) are not built in. They are available only to authorised agencies, through the official access process of the Ministry of Road Transport and Highways and the National Informatics Centre. Do not scrape them.
-- **Licences**: the Indian training data was published without a licence (see [Datasets and models](#datasets-and-models)). The YOLO detector is under AGPL-3.0, which requires publishing your source code if you offer a modified version as a network service, unless you buy an Ultralytics licence. Check both before public or commercial deployment.
+- **Licences**: this project is under AGPL-3.0 (see [License](#license)), which requires publishing your source code if you offer a modified version as a network service. The YOLO detector it builds on is AGPL-3.0 too; Ultralytics sells a separate licence for closed-source use. The Indian training data was published without a licence (see [Datasets and models](#datasets-and-models)). Check both before public or commercial deployment.
 
 ## Deploying
 
@@ -487,3 +487,13 @@ The notebook's character detector (66 classes, `train2/`) reaches mAP50 0.31 aft
 - Indian Number Plate (Hugging Face, `zenitsu09/indian-number-plate`): 1,709 plate crops with plate text, used to fine-tune and test the Indian plate reader. **No licence is stated on the dataset page**; check its terms before redistributing the fine-tuned reader.
 - Character detection, used by the notebooks: <https://universe.roboflow.com/alphabettraining/character-detection-iis85/dataset/2> (CC BY 4.0)
 - Plate reader: fast-plate-ocr (MIT licence); the Indian reader is fine-tuned from its `cct-s-v2-global-model`. Detector: Ultralytics YOLO26 (AGPL-3.0); vehicle types: the COCO-pretrained YOLO26n (AGPL-3.0).
+
+## License
+
+This project is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0). It matches the licence of the Ultralytics YOLO detector it is built on. You may use, change and share the code and the trained models. If you share a changed version, or run one as a service that other people use over a network, you must make its full source code available under the same licence.
+
+Parts that come from elsewhere keep their own terms:
+
+- **fast-plate-ocr** plate readers (downloaded on first use, and the base of `static/models/plate_reader_india.onnx`): MIT licence.
+- **Roboflow and Hugging Face plate datasets** used for training and evaluation: CC BY 4.0, which requires crediting them (see [Datasets and models](#datasets-and-models)).
+- **The Indian plate dataset** behind the fine-tuned Indian reader states no licence. Using or sharing that reader may need its author's permission; this repository's licence cannot grant rights its authors do not have.
