@@ -1,6 +1,6 @@
 """Measure the plate pipeline on the Roboflow License Plates dataset.
 
-    python evaluate.py [--split test|valid|all] [--ocr-engine ...] [--independent]
+    python evaluate.py [--split test|valid|all] [--ocr-engine ...] [--independent] [--india] [--tiles] [--video]
 
 Reports
   * detection precision/recall of licence plates (IoU >= 0.5): YOLO's
@@ -16,6 +16,8 @@ With --independent it also uses the test split of a different dataset
 hand-labelled plates of benchmark/plate_text_independent.json, and plate
 detection on all 882 photos. With --india it reads the held-out Indian test
 plates (datasets/plates_india/), as photographed and artificially blurred.
+--tiles measures detection on large frames with and without tiling, and
+--video the multi-frame vote of video.py on simulated video.
 
 Note: the shipped weights were selected on the valid split, so `test` is the
 unbiased detection figure. OCR is not trained on either split.
@@ -143,6 +145,77 @@ def india_ocr(pipeline):
         print(f'  {name:<22} {ok / n:.3f}  ({ok}/{n}); flagged uncertain {flagged}, catching {caught} of {n - ok} wrong')
 
 
+def tiled_detection(pipeline):
+    """Plates far from the camera: 4 x 4 mosaics (1888 x 1212) of the extra
+    dataset's 472 x 303 test photos, detected with and without tiles."""
+    import time
+
+    import numpy as np
+    from train_plate_detector import download_extra_dataset
+
+    test_dir = os.path.join(download_extra_dataset(['test']), 'test')
+    coco = json.load(open(os.path.join(test_dir, '_annotations.coco.json')))
+    gts = {}
+    for ann in coco['annotations']:
+        x, y, w, h = ann['bbox']
+        gts.setdefault(ann['image_id'], []).append((x, y, x + w, y + h))
+    photos = [i for i in coco['images'] if (i['width'], i['height']) == (472, 303)]
+    mosaics = []
+    for k in range(0, len(photos) - 15, 16):
+        canvas, boxes = np.zeros((303 * 4, 472 * 4, 3), np.uint8), []
+        for j, item in enumerate(photos[k:k + 16]):
+            r, q = divmod(j, 4)
+            canvas[r * 303:(r + 1) * 303, q * 472:(q + 1) * 472] = cv2.imread(os.path.join(test_dir, item['file_name']))
+            boxes += [(b[0] + q * 472, b[1] + r * 303, b[2] + q * 472, b[3] + r * 303) for b in gts.get(item['id'], [])]
+        mosaics.append((canvas, boxes))
+    print(f'\nLarge frames: {len(mosaics)} mosaics of 1888 x 1212 with {sum(len(b) for _, b in mosaics)} plates')
+    original = pipeline.app.config['TILE_SIZE']
+    for tile in (0, original or 640):
+        pipeline.app.config['TILE_SIZE'] = tile
+        tp = fp = fn = 0
+        start = time.time()
+        for image, boxes in mosaics:
+            preds = pipeline.detect_plates(image)
+            pairs = match(preds, boxes)
+            tp, fp, fn = tp + len(pairs), fp + len(preds) - len(pairs), fn + len(boxes) - len(pairs)
+        name = f'tiles of {tile} px' if tile else 'whole frame only'
+        print(f'  {name:<18} precision {tp / max(tp + fp, 1):.3f}  recall {tp / max(tp + fn, 1):.3f}  '
+              f'{(time.time() - start) / len(mosaics):.2f} s/frame')
+    pipeline.app.config['TILE_SIZE'] = original
+
+
+def video_vote(pipeline, frames=8):
+    """Simulated video: each held-out Indian test plate seen in 8 frames, each
+    shrunk, blurred and compressed a little differently; one frame's reading
+    against the vote over all 8 (video.vote)."""
+    import random
+
+    from plate_synth import blur_like_zoom
+    from train_plate_reader import indian_splits
+    from video import vote
+
+    plates = indian_splits()['test']
+    print(f'\nSimulated video, {len(plates)} Indian test plates x {frames} frames (exact plate accuracy)')
+    for height in (20, 16):
+        single = voted = 0
+        for n, (path, text) in enumerate(plates):
+            rng = random.Random(n)
+            crop = cv2.imread(path)
+            readings = []
+            for _ in range(frames):
+                h, w = crop.shape[:2]
+                dx, dy = rng.randint(0, max(1, w // 30)), rng.randint(0, max(1, h // 15))
+                frame = blur_like_zoom(crop[dy:h - rng.randint(0, max(1, h // 15)), dx:w - rng.randint(0, max(1, w // 30))],
+                                       height + rng.choice((-1, 0, 1)), sigma=rng.uniform(0.5, 0.9),
+                                       quality=rng.randint(30, 50))
+                r = pipeline.read_plate(frame)
+                readings.append((r['text'], r['confidence'], r['region']))
+            single += sum(t == text for t, _, _ in readings) / frames
+            voted += vote(readings)[0] == text
+        n = len(plates)
+        print(f'  about {height} px tall: one frame {single / n:.3f}, vote over {frames} frames {voted / n:.3f}')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--data-dir', default=os.path.join(ROOT, 'datasets', 'plates'))
@@ -152,6 +225,10 @@ def main():
                         help='also check OCR and detection on a different dataset (downloads 22 MB)')
     parser.add_argument('--india', action='store_true',
                         help='also read the held-out Indian test plates (downloads 6 MB; needs pyarrow)')
+    parser.add_argument('--tiles', action='store_true',
+                        help='also measure detection on large frames with and without tiles (uses the --independent data)')
+    parser.add_argument('--video', action='store_true',
+                        help='also measure the multi-frame vote on simulated video of the Indian test plates')
     args = parser.parse_args()
 
     if not os.path.exists(os.path.join(args.data_dir, 'data.yaml')):
@@ -239,6 +316,10 @@ def main():
         independent_detection(pipeline)
     if args.india:
         india_ocr(pipeline)
+    if args.tiles:
+        tiled_detection(pipeline)
+    if args.video:
+        video_vote(pipeline)
 
 
 if __name__ == '__main__':

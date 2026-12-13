@@ -81,7 +81,7 @@ def reading(theme, t):
 def detection(theme, t):
     series = [('YOLOv8n, 245 photos (before)', 'before'), ('YOLO26s, 3,369 photos (now)', 'now')]
     panels = [
-        ('882 unseen photos, second dataset', [('Precision', [0.773, 0.986]), ('Recall', [0.843, 0.983])]),
+        ('882 unseen photos, second dataset', [('Precision', [0.773, 0.981]), ('Recall', [0.843, 0.986])]),
         ('Roboflow test split, 45 plates', [('Precision', [39 / 42, 39 / 40 + 1e-9]), ('Recall', [0.867, 0.867])]),
     ]
     fig, axes = plt.subplots(1, 2, figsize=(8, 3.6), facecolor=t['surface'])
@@ -119,8 +119,8 @@ def india(theme, t):
     n = 271
     rows = [
         ('As photographed', [100 * 77 / n, 100 * 132 / n, 100 * 235 / n]),
-        ('Shrunk to 20 px tall\nand blurred', [100 * 5 / n, 100 * 11 / n, 100 * 135 / n]),
-        ('Shrunk to 14 px tall\nand blurred', [0, 0, 100 * 26 / n]),
+        ('Shrunk to 20 px tall\nand blurred', [100 * 5 / n, 100 * 11 / n, 100 * 138 / n]),
+        ('Shrunk to 14 px tall\nand blurred', [0, 0, 100 * 27 / n]),
     ]
     fig, ax = plt.subplots(figsize=(8, 4.8), facecolor=t['surface'])
     fig.subplots_adjust(left=0.24, right=0.95, top=0.74, bottom=0.09)

@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% macro bars(rows) %}
+  {% if rows %}{% set top = rows|map(attribute=1)|max %}
+  <div class="bars">{% for name, n in rows %}
+    <span>{{ name }}</span><div class="bar" style="width: {{ (100 * n / top)|round(1) }}%" title="{{ n }}"></div><span>{{ n }}</span>
+  {% endfor %}</div>
+  {% else %}<p class="hint">{{ _('No data yet.') }}</p>{% endif %}
+{% endmacro %}
+{% block content %}
+  <h1>{{ _('Dashboard') }}</h1>
+  <p><a href="?range=24h" class="{{ 'here' if hours == 24 }}">{{ _('Last 24 hours') }}</a> · <a href="?range=7d">{{ _('Last 7 days') }}</a></p>
+  <div class="tiles">
+    <div class="tile"><div class="n">{{ s.total }}</div>{{ _('Readings') }}</div>
+    <div class="tile"><div class="n">{{ s.uncertain }}</div>{{ _('Uncertain') }}{% if s.total %} ({{ '%.0f'|format(100 * s.uncertain / s.total) }}%){% endif %}</div>
+    <div class="tile"><div class="n"><a href="{{ url_for('desk.review_queue') }}">{{ s.to_review }}</a></div>{{ _('Waiting for review') }}</div>
+    <div class="tile"><div class="n"><a href="{{ url_for('desk.watch') }}">{{ s.open_alerts }}</a></div>{{ _('Open alerts') }}</div>
+  </div>
+  <div class="grid2">
+    <section><h2>{{ _('Readings per hour') if hours <= 48 else _('Readings') }} (UTC)</h2>{{ bars(s.by_hour) }}</section>
+    <section><h2>{{ _('By state (Indian plates)') }}</h2>{{ bars(s.by_state) }}</section>
+    <section><h2>{{ _('By vehicle type') }}</h2>{{ bars(s.by_vehicle) }}</section>
+    <section><h2>{{ _('By camera or source') }}</h2>{{ bars(s.by_source) }}</section>
+  </div>
+{% endblock %}

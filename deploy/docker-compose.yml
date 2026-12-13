@@ -1,0 +1,38 @@
+# HTTPS deployment: the app behind Caddy, which gets and renews a Let's
+# Encrypt certificate for your domain automatically.
+#
+#   1. Point a DNS name at this server and open ports 80 and 443.
+#   2. cp deploy/env.example deploy/.env  and fill it in.
+#   3. docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+#   4. Create the first admin:
+#      docker compose -f deploy/docker-compose.yml exec app python storage.py add-user admin --role admin
+services:
+  app:
+    build: ..
+    restart: unless-stopped
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in deploy/.env}
+      SESSION_COOKIE_SECURE: "1"
+      TRUST_PROXY: "1"
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-30}
+    volumes:
+      - plate-data:/app/instance     # the SQLite database of the traffic desk
+    expose:
+      - "8000"                       # reachable only through Caddy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data             # certificates
+
+volumes:
+  plate-data:
+  caddy-data:

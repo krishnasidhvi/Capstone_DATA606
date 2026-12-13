@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h1>{{ _('Review') }}</h1>
+  <p class="hint">{{ _('Uncertain readings wait here until a person confirms, corrects or rejects them. Never act on an unchecked reading.') }}</p>
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <tr><th></th><th>{{ _('Plate') }}</th><th>{{ _('Time (UTC)') }}</th><th>{{ _('Source') }}</th><th>{{ _('Confidence') }}</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{% if r.crop %}<img src="{{ url_for('desk.crop', reading_id=r.id) }}" alt="" style="max-height:3.5rem">{% endif %}</td>
+      <td class="mono">{{ r.text or '—' }}</td><td>{{ r.time[:16].replace('T', ' ') }}</td><td>{{ r.source }}</td>
+      <td>{{ '%.0f'|format((r.ocr_confidence or 0) * 100) }}%</td>
+      <td><form class="row" method="post" style="margin:0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="reading_id" value="{{ r.id }}">
+        <button name="outcome" value="confirmed">{{ _('Confirm') }}</button>
+        <input name="corrected" placeholder="{{ _('Correct to') }}" size="11" value="{{ r.text }}">
+        <button class="plain" name="outcome" value="corrected">{{ _('Correct to') }}</button>
+        <button class="danger" name="outcome" value="rejected">{{ _('Reject') }}</button>
+      </form></td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p>{{ _('Nothing to review.') }}</p>{% endif %}
+{% endblock %}

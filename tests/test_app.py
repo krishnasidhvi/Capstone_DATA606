@@ -94,7 +94,7 @@ def test_no_plates_found(client, monkeypatch):
     use_model(monkeypatch, [], [])
     res = post(client, '/upload', plate_image())
     assert res.status_code == 200
-    assert b'No licence plate was detected' in res.data
+    assert b'No number plate found in this photo.' in res.data
     assert post(client, '/api/detect', plate_image()).get_json() == {'plates': []}
 
 
@@ -152,7 +152,7 @@ def test_uncertain_readings_are_flagged(client, monkeypatch):
     plates = post(client, '/api/detect', img).get_json()['plates']
     assert [(p['text'], p['uncertain']) for p in plates] == [('AB12', False), ('XY9', True), ('552URC', True)]
     assert plates[2]['alternatives'] == ['552VRC']
-    assert set(plates[0]) == {'text', 'alternatives', 'region', 'detection_confidence', 'ocr_confidence',
+    assert set(plates[0]) == {'text', 'alternatives', 'region', 'vehicle', 'detection_confidence', 'ocr_confidence',
                               'uncertain', 'box'}
     assert plates[0]['region'] == 'Germany'
 

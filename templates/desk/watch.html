@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h1>{{ _('Watch-list') }}</h1>
+  <form class="row" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>{{ _('Plate') }} <input name="plate" required maxlength="12" size="12"></label>
+    <label>{{ _('Reason') }} <input name="reason" required maxlength="120" size="30"></label>
+    <button type="submit">{{ _('Add') }}</button>
+  </form>
+  {% if items %}
+  <div class="table-wrap"><table>
+    <tr><th>{{ _('Plate') }}</th><th>{{ _('Reason') }}</th><th>{{ _('Added by') }}</th><th></th></tr>
+    {% for w in items %}
+    <tr><td class="mono">{{ w.plate }}</td><td>{{ w.reason }}</td><td>{{ w.added_by }} · {{ w.added_at[:10] }}</td>
+      <td><form method="post" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger" name="remove" value="{{ w.id }}">{{ _('Remove') }}</button></form></td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p>{{ _('Watch-list is empty.') }}</p>{% endif %}
+
+  <h2>{{ _('Open alerts') }}</h2>
+  {% if alerts %}
+  <div class="table-wrap"><table>
+    <tr><th>{{ _('Plate') }}</th><th>{{ _('Read as') }}</th><th>{{ _('Seen') }}</th><th>{{ _('Source') }}</th><th>{{ _('Reason') }}</th><th></th></tr>
+    {% for a in alerts %}
+    <tr><td class="mono">{{ a.plate }}</td><td class="mono">{{ a.read_as }}{% if a.uncertain %} <span class="flag">{{ _('Uncertain') }}</span>{% endif %}</td>
+      <td>{{ a.seen[:16].replace('T', ' ') }}</td><td>{{ a.source }}</td><td>{{ a.reason }}</td>
+      <td><form class="row" method="post" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="alert" value="{{ a.id }}">
+        <button name="outcome" value="verified">{{ _('Verified') }}</button>
+        <button class="plain" name="outcome" value="false match">{{ _('False match') }}</button></form></td></tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p>{{ _('No open alerts.') }}</p>{% endif %}
+{% endblock %}

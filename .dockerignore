@@ -1,0 +1,14 @@
+# Only the app and its models go into the image.
+*
+!app.py
+!config.py
+!desk.py
+!i18n.py
+!plate_formats.py
+!storage.py
+!video.py
+!requirements.txt
+!templates/
+!static/models/plate_detector.pt
+!static/models/plate_reader_india.onnx
+!static/models/plate_reader_india.yaml

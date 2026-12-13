@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h1>{{ _('Traffic desk') }}</h1>
+  {% if error %}<p class="error">{{ _(error) }}</p>{% endif %}
+  <form class="row" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>{{ _('Username') }} <input name="username" autocomplete="username" required></label>
+    <label>{{ _('Password') }} <input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit">{{ _('Log in') }}</button>
+  </form>
+{% endblock %}

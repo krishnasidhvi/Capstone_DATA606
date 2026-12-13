@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h1>{{ _('Search') }}</h1>
+  <form class="row" method="get">
+    <label>{{ _('Plate') }} <input name="plate" value="{{ f.plate }}" placeholder="MH12* or AP3?AN" size="12"></label>
+    <label>{{ _('Source') }} <select name="source"><option value="">{{ _('Any') }}</option>{% for s in sources %}<option {{ 'selected' if s == f.source }}>{{ s }}</option>{% endfor %}</select></label>
+    <label>{{ _('From') }} <input type="date" name="since" value="{{ f.since }}"></label>
+    <label>{{ _('To') }} <input type="date" name="until" value="{{ f.until }}"></label>
+    <label>{{ _('Status') }} <select name="status">
+      <option value="">{{ _('Any') }}</option>
+      {% for s in ['uncertain', 'auto', 'confirmed', 'corrected', 'rejected'] %}<option value="{{ s }}" {{ 'selected' if s == f.status }}>{{ _('Needs review') if s == 'uncertain' else _(s) }}</option>{% endfor %}
+    </select></label>
+    <button type="submit">{{ _('Search') }}</button>
+    {% if current_user.role != 'viewer' %}<a href="{{ url_for('desk.export', **f) }}">{{ _('Export CSV') }}</a>{% endif %}
+  </form>
+  {% if rows %}
+  <div class="table-wrap"><table>
+    <tr><th></th><th>{{ _('Plate') }}</th><th>{{ _('Time (UTC)') }}</th><th>{{ _('Source') }}</th><th>{{ _('Region') }}</th><th>{{ _('Vehicle') }}</th><th>{{ _('Confidence') }}</th><th>{{ _('Status') }}</th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{% if r.crop %}<img src="{{ url_for('desk.crop', reading_id=r.id) }}" alt="">{% endif %}</td>
+      <td class="mono">{{ r.reviewed_text or r.text }}{% if r.reviewed_text %} <span class="meta">({{ r.text }})</span>{% endif %}</td>
+      <td>{{ r.time[:16].replace('T', ' ') }}</td><td>{{ r.source }}</td>
+      <td>{{ r.region or '' }}</td><td>{{ _(r.vehicle) if r.vehicle else '' }}</td>
+      <td>{{ '%.0f'|format((r.ocr_confidence or 0) * 100) }}%{% if r.uncertain %} <span class="flag">{{ _('Uncertain') }}</span>{% endif %}</td>
+      <td>{{ _(r.status) }}</td>
+    </tr>
+    {% endfor %}
+  </table></div>
+  {% else %}<p>{{ _('No readings found.') }}</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h1>{{ _('Audit log') }}</h1>
+  <div class="table-wrap"><table>
+    <tr><th>{{ _('Time (UTC)') }}</th><th>{{ _('User') }}</th><th>{{ _('Action') }}</th><th>{{ _('Detail') }}</th></tr>
+    {% for r in rows %}<tr><td>{{ r.time[:19].replace('T', ' ') }}</td><td>{{ r.username or '' }}</td><td>{{ r.action }}</td><td>{{ r.detail }}</td></tr>{% endfor %}
+  </table></div>
+{% endblock %}

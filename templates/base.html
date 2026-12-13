@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ _('Number Plate Detection') }}{% endblock %}</title>
+  <style>
+    :root { --ok: #2a8a3a; --warn: #b86e00; --warn-bg: #fff8ec; --line: #ddd; --muted: #555; --accent: #1f5fbf; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, "Noto Sans", "Noto Sans Devanagari", sans-serif; max-width: 64rem; margin: 0 auto; padding: 0 1rem 3rem; color: #222; line-height: 1.45; }
+    header { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; padding: .8rem 0; border-bottom: 1px solid var(--line); margin-bottom: 1.2rem; }
+    header .brand { font-weight: 700; margin-right: auto; }
+    header a { color: var(--accent); text-decoration: none; padding: .25rem 0; }
+    header a.here { font-weight: 700; text-decoration: underline; }
+    h1 { font-size: 1.6rem; margin: .5rem 0; }
+    h2 { font-size: 1.2rem; margin: 1.6rem 0 .6rem; }
+    form.row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin: 1rem 0; }
+    label { display: flex; flex-direction: column; font-size: .85rem; color: var(--muted); gap: .2rem; }
+    input, select, button { font: inherit; padding: .45rem .6rem; border: 1px solid #bbb; border-radius: 5px; min-height: 2.5rem; }
+    button { background: var(--accent); color: #fff; border-color: var(--accent); cursor: pointer; }
+    button.plain { background: #fff; color: var(--accent); }
+    button.danger { background: #fff; color: #a0001c; border-color: #a0001c; }
+    .error { color: #b00020; } .notice { background: #eef4ff; padding: .6rem .8rem; border-radius: 5px; }
+    .alert { background: #fdecee; border: 1px solid #e1a0a8; padding: .6rem .8rem; border-radius: 5px; margin: .5rem 0; }
+    .plates { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; margin: 1rem 0; }
+    .card { border: 2px solid var(--ok); border-radius: 6px; padding: .75rem; }
+    .card.uncertain { border-color: #f0a030; background: var(--warn-bg); }
+    .card img { display: block; max-width: 100%; max-height: 5rem; margin-bottom: .5rem; border-radius: 3px; }
+    .plate { font-family: ui-monospace, monospace; font-size: 1.4rem; letter-spacing: .12em; font-weight: 600; }
+    .meta { font-size: .85rem; color: var(--muted); margin-top: .25rem; }
+    .flag { font-size: .85rem; color: var(--warn); font-weight: 600; margin-top: .25rem; }
+    .flag::before { content: "⚠ "; }
+    .alt { font-family: ui-monospace, monospace; font-weight: 600; }
+    img.result { max-width: 100%; margin-top: .5rem; border-radius: 4px; }
+    .hint { font-size: .85rem; color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+    th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; }
+    td.mono { font-family: ui-monospace, monospace; font-weight: 600; letter-spacing: .05em; }
+    td img { max-height: 2.4rem; border-radius: 3px; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .75rem; }
+    .tile { border: 1px solid var(--line); border-radius: 6px; padding: .7rem; }
+    .tile .n { font-size: 1.8rem; font-weight: 700; }
+    .bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: .3rem .6rem; align-items: center; font-size: .85rem; }
+    .bar { height: .8rem; background: #257de0; border-radius: 0 4px 4px 0; min-width: 2px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.2rem; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #121417; color: #e8e8e8; } :root { --line: #333; --muted: #a8a8a8; --warn-bg: #2b2210; --accent: #6aa9ff; }
+      input, select { background: #1c1f24; color: #e8e8e8; border-color: #444; } button.plain, button.danger { background: transparent; }
+      .notice { background: #1b2638; } .alert { background: #3a1c21; border-color: #7a3540; } .bar { background: #338ced; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="brand">{{ _('Number Plate Detection') }}</span>
+    <a href="{{ url_for('index') }}" class="{{ 'here' if request.endpoint in ('index', 'upload') }}">{{ _('Public check') }}</a>
+    {% if current_user %}
+      <a href="{{ url_for('desk.home') }}" class="{{ 'here' if request.endpoint == 'desk.home' }}">{{ _('Log readings') }}</a>
+      <a href="{{ url_for('desk.search') }}" class="{{ 'here' if request.endpoint == 'desk.search' }}">{{ _('Search') }}</a>
+      <a href="{{ url_for('desk.dashboard') }}" class="{{ 'here' if request.endpoint == 'desk.dashboard' }}">{{ _('Dashboard') }}</a>
+      <a href="{{ url_for('desk.review_queue') }}" class="{{ 'here' if request.endpoint == 'desk.review_queue' }}">{{ _('Review') }}</a>
+      <a href="{{ url_for('desk.watch') }}" class="{{ 'here' if request.endpoint == 'desk.watch' }}">{{ _('Watch-list') }}</a>
+      {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('desk.users') }}" class="{{ 'here' if request.endpoint == 'desk.users' }}">{{ _('Users') }}</a>
+        <a href="{{ url_for('desk.audit') }}" class="{{ 'here' if request.endpoint == 'desk.audit' }}">{{ _('Audit log') }}</a>
+      {% endif %}
+      <form method="post" action="{{ url_for('desk.logout') }}" style="margin:0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="plain" type="submit">{{ _('Log out') }} ({{ current_user.username }})</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('desk.login') }}" class="{{ 'here' if request.endpoint == 'desk.login' }}">{{ _('Traffic desk') }}</a>
+    {% endif %}
+    <a href="?lang={{ 'en' if lang == 'hi' else 'hi' }}">{{ 'English' if lang == 'hi' else 'हिन्दी' }}</a>
+  </header>
+  {% with messages = get_flashed_messages() %}{% for m in messages %}<p class="notice">{{ m }}</p>{% endfor %}{% endwith %}
+  {% block content %}{% endblock %}
+</body>
+</html>

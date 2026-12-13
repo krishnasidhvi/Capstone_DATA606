@@ -5,12 +5,64 @@ from functools import lru_cache
 
 import cv2
 import numpy as np
-from flask import Flask, jsonify, render_template, request
+import time
+from collections import defaultdict, deque
 
+from flask import Flask, g, jsonify, render_template, request, session
+from flask_wtf.csrf import CSRFProtect
+
+import desk
+import i18n
 import plate_formats
+import storage
 
 app = Flask(__name__)
 app.config.from_object('config')
+csrf = CSRFProtect(app)
+if app.config['TRUST_PROXY']:
+    # Behind a reverse proxy (deploy/Caddyfile): take the client address and
+    # https scheme from its X-Forwarded-* headers, so rate limits and logs see
+    # the real client. Only enable it when a proxy is actually in front.
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+app.register_blueprint(desk.bp)
+
+
+@app.before_request
+def _per_request():
+    lang = request.args.get('lang')
+    if lang in i18n.LANGUAGES:
+        session['lang'] = lang
+    g.lang = session.get('lang', 'en')
+    desk.load_user()
+
+
+@app.context_processor
+def _template_globals():
+    return {'_': lambda text: i18n.translate(text, g.get('lang', 'en')), 'lang': g.get('lang', 'en'),
+            'current_user': g.get('user')}
+
+
+app.jinja_env.globals['_'] = lambda text: i18n.translate(text, g.get('lang', 'en'))
+
+# --- rate limiting (per client address, in memory) ------------------------------
+
+_recent = defaultdict(deque)
+
+
+def rate_limited():
+    """True if this client sent more than RATE_LIMIT_PER_MINUTE requests in
+    the last minute. Behind a reverse proxy, configure it to pass the real
+    address (see README: Deploying)."""
+    limit = app.config['RATE_LIMIT_PER_MINUTE']
+    if not limit:
+        return False
+    now = time.monotonic()
+    hits = _recent[request.remote_addr]
+    while hits and now - hits[0] > 60:
+        hits.popleft()
+    hits.append(now)
+    return len(hits) > limit
 
 PLATE_CLASS_ID = 0
 VEHICLE_CLASS_ID = 1
@@ -41,6 +93,36 @@ def get_model():
             "Run train_plate_detector.py, or set PLATE_MODEL_PATH."
         )
     return YOLO(path)
+
+
+@lru_cache(maxsize=1)
+def get_vehicle_model():
+    """COCO-pretrained YOLO model for vehicle types (downloaded on first use)."""
+    from ultralytics import YOLO
+
+    return YOLO(app.config['VEHICLE_TYPE_MODEL'])
+
+
+# COCO classes that are vehicles, and how they are reported.
+VEHICLE_TYPES = {1: 'bicycle', 2: 'car', 3: 'motorcycle', 5: 'bus', 7: 'truck'}
+
+
+def vehicle_types(image, plate_boxes):
+    """Type of the vehicle each plate is on ('car', 'motorcycle', ... or None).
+    A plate belongs to the smallest vehicle box containing its centre."""
+    if not plate_boxes or not app.config['VEHICLE_TYPE_MODEL']:
+        return [None] * len(plate_boxes)
+    vehicles = []
+    for result in get_vehicle_model()(image, classes=list(VEHICLE_TYPES), conf=0.3, verbose=False):
+        for cls, rect in zip(result.boxes.cls.cpu().numpy(), result.boxes.xyxy.cpu().numpy()):
+            vehicles.append((VEHICLE_TYPES[int(cls)], rect))
+    types = []
+    for x1, y1, x2, y2 in plate_boxes:
+        cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
+        holding = [(float((r[2] - r[0]) * (r[3] - r[1])), name) for name, r in vehicles
+                   if r[0] <= cx <= r[2] and r[1] <= cy <= r[3]]
+        types.append(min(holding)[1] if holding else None)
+    return types
 
 
 @lru_cache(maxsize=4)
@@ -94,6 +176,70 @@ def _on_vehicle(plate_box, vehicle_boxes, margin=0.1, skip_top=0.25):
     return False
 
 
+def _tile_origins(length, tile, overlap):
+    """Start offsets of overlapping tiles covering [0, length)."""
+    if length <= tile:
+        return [0]
+    step = int(tile * (1 - overlap))
+    starts = list(range(0, length - tile, step)) + [length - tile]
+    return sorted(set(starts))
+
+
+def _raw_detections(image, conf):
+    """(class, (x1, y1, x2, y2), confidence) for every box in the image.
+
+    Large images are also scanned in overlapping full-resolution tiles
+    (TILE_SIZE pixels), so plates far from the camera are not shrunk away
+    when the whole frame is resized for the model. Boxes cut by a tile edge
+    are dropped (the overlap shows them whole in another tile) and
+    duplicates are merged."""
+    height, width = image.shape[:2]
+    windows = [(0, 0, image, False)]
+    tile = app.config['TILE_SIZE']
+    if tile and max(height, width) > 1.5 * tile:
+        for y in _tile_origins(height, tile, 0.25):
+            for x in _tile_origins(width, tile, 0.25):
+                windows.append((x, y, image[y:y + tile, x:x + tile], True))
+    found = []
+    for x0, y0, window, is_tile in windows:
+        h, w = window.shape[:2]
+        for result in get_model()(window, conf=conf, verbose=False):
+            classes = result.boxes.cls.cpu().numpy()
+            rects = result.boxes.xyxy.cpu().numpy()
+            confs = result.boxes.conf.cpu().numpy()
+            for cls, rect, c in zip(classes, rects, confs):
+                x1, y1, x2, y2 = (float(v) for v in rect)
+                if is_tile:
+                    # Inside a tile: skip boxes touching an edge that is not the image border.
+                    cut = ((x1 < 2 and x0 > 0) or (y1 < 2 and y0 > 0)
+                           or (x2 > w - 2 and x0 + w < width) or (y2 > h - 2 and y0 + h < height))
+                    if cut:
+                        continue
+                found.append((int(cls), (x1 + x0, y1 + y0, x2 + x0, y2 + y0), float(c)))
+    if len(windows) == 1:
+        return found
+    merged = []
+    for cls in {f[0] for f in found}:
+        group = [f for f in found if f[0] == cls]
+        boxes = [[b[0], b[1], b[2] - b[0], b[3] - b[1]] for _, b, _ in group]
+        keep = cv2.dnn.NMSBoxes(boxes, [c for _, _, c in group], 0.0, 0.5)
+        kept = []
+        for f in sorted((group[i] for i in np.array(keep).ravel()), key=lambda f: -f[2]):
+            # A tile can see part of a plate as a smaller box inside the whole one.
+            if not any(_inside(f[1], k[1]) > 0.8 or _inside(k[1], f[1]) > 0.8 for k in kept):
+                kept.append(f)
+        merged += kept
+    return merged
+
+
+def _inside(a, b):
+    """Share of box a that lies inside box b."""
+    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    area = (a[2] - a[0]) * (a[3] - a[1])
+    return ix * iy / area if area else 0.0
+
+
 def detect_plates(image, require_vehicle=None, min_confidence=None):
     """Find licence plates in a BGR image.
 
@@ -111,24 +257,20 @@ def detect_plates(image, require_vehicle=None, min_confidence=None):
     height, width = image.shape[:2]
     plates, vehicles = [], []
     # Vehicles use the model's default threshold; plates use min_confidence.
-    for result in get_model()(image, conf=min(0.25, min_confidence), verbose=False):
-        classes = result.boxes.cls.cpu().numpy()
-        rects = result.boxes.xyxy.cpu().numpy()
-        confs = result.boxes.conf.cpu().numpy()
-        for cls, rect, conf in zip(classes, rects, confs):
-            x1, y1, x2, y2 = (int(v) for v in rect)
-            x1, y1 = max(x1, 0), max(y1, 0)
-            x2, y2 = min(x2, width), min(y2, height)
-            if x2 <= x1 or y2 <= y1:
-                continue
-            if int(cls) == VEHICLE_CLASS_ID:
-                vehicles.append((x1, y1, x2, y2))
-            elif int(cls) == PLATE_CLASS_ID and conf >= min_confidence:
-                plates.append({
-                    'box': (x1, y1, x2, y2),
-                    'confidence': float(conf),
-                    'crop': image[y1:y2, x1:x2].copy(),
-                })
+    for cls, rect, conf in _raw_detections(image, min(0.25, min_confidence)):
+        x1, y1, x2, y2 = (int(v) for v in rect)
+        x1, y1 = max(x1, 0), max(y1, 0)
+        x2, y2 = min(x2, width), min(y2, height)
+        if x2 <= x1 or y2 <= y1:
+            continue
+        if cls == VEHICLE_CLASS_ID:
+            vehicles.append((x1, y1, x2, y2))
+        elif cls == PLATE_CLASS_ID and conf >= min_confidence:
+            plates.append({
+                'box': (x1, y1, x2, y2),
+                'confidence': conf,
+                'crop': image[y1:y2, x1:x2].copy(),
+            })
     if require_vehicle and vehicles:
         plates = [p for p in plates if _on_vehicle(p['box'], vehicles)]
     return plates
@@ -272,9 +414,12 @@ def is_uncertain(reading):
 def analyse(image):
     """Detect and read every plate. Returns JSON-friendly dicts plus crops."""
     plates = []
-    for plate in detect_plates(image):
+    found = detect_plates(image)
+    types = vehicle_types(image, [p['box'] for p in found])
+    for plate, vehicle in zip(found, types):
         reading = read_plate(plate_crop(image, plate['box']))
         plates.append({
+            'vehicle': vehicle,
             'text': reading['text'],
             'alternatives': reading['alternatives'],
             'region': reading['region'],
@@ -297,6 +442,11 @@ def _data_uri(image, max_side=None):
 
 def annotate(image, plates):
     """Draw plate boxes and readings, and return the image as a data URI."""
+    return _data_uri(annotate_image(image, plates), max_side=1280)
+
+
+def annotate_image(image, plates):
+    """A copy of the image with plate boxes and readings drawn on it."""
     out = image.copy()
     thickness = max(2, round(max(out.shape[:2]) / 400))
     for plate in plates:
@@ -311,7 +461,7 @@ def annotate(image, plates):
             tx = max(0, min(x1, out.shape[1] - tw - 6))  # keep the label inside the image
             cv2.rectangle(out, (tx, ty - th - 6), (tx + tw + 6, ty + 6), colour, -1)
             cv2.putText(out, label, (tx + 3, ty), cv2.FONT_HERSHEY_SIMPLEX, scale, (0, 0, 0), thickness)
-    return _data_uri(out, max_side=1280)
+    return out
 
 
 def _read_upload():
@@ -332,6 +482,9 @@ def index():
 
 @app.route('/upload', methods=['POST'])
 def upload():
+    if rate_limited():
+        return render_template('index.html', error=i18n.translate(
+            'Too many requests. Please wait a minute and try again.', g.lang)), 429
     image, error = _read_upload()
     if error:
         return render_template('index.html', error=error), 400
@@ -341,16 +494,27 @@ def upload():
         app.logger.error(exc)
         return render_template('index.html', error=str(exc)), 500
 
+    # Plate numbers are personal data: the public page logs only counts.
+    app.logger.info('Public upload: %d plates, %d uncertain', len(plates), sum(p['uncertain'] for p in plates))
     for plate in plates:
-        app.logger.info('Plate %r (detection %.2f, OCR %.2f)', plate['text'],
-                        plate['detection_confidence'], plate['ocr_confidence'])
         plate['crop_uri'] = _data_uri(plate['crop'])
     return render_template('index.html', plates=plates, result_image=annotate(image, plates))
 
 
 @app.route('/api/detect', methods=['POST'])
+@csrf.exempt
 def api_detect():
-    """JSON API: POST an image as multipart field 'input_img'."""
+    """JSON API: POST an image as multipart field 'input_img'.
+
+    With an officer's API key (header X-API-Key) and form field 'source'
+    (camera name), the readings are also logged to the traffic desk and the
+    response includes watch-list alerts."""
+    key = request.headers.get('X-API-Key')
+    user = storage.user_by_api_key(key) if key else None
+    if key and (user is None or desk.ROLE_RANK[user['role']] < desk.ROLE_RANK['officer']):
+        return jsonify(error='Invalid API key.'), 401
+    if user is None and rate_limited():
+        return jsonify(error='Too many requests. Please wait a minute and try again.'), 429
     image, error = _read_upload()
     if error:
         return jsonify(error=error), 400
@@ -358,6 +522,11 @@ def api_detect():
         plates = analyse(image)
     except FileNotFoundError as exc:
         return jsonify(error=str(exc)), 500
+    if user:
+        source = request.form.get('source', '').strip() or user['username']
+        for plate in plates:
+            plate['reading_id'], plate['alerts'] = storage.log_reading(plate, source)
+        storage.audit(user['username'], 'api-log', f'{source}: {len(plates)} plates')
     for plate in plates:
         del plate['crop']
     return jsonify(plates=plates)

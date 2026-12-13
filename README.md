@@ -2,11 +2,11 @@
 
 ![Python 3.10–3.12](https://img.shields.io/badge/python-3.10–3.12-3776ab) ![Detector: YOLO26s](https://img.shields.io/badge/detector-YOLO26s-257de0) ![Reader: fast-plate-ocr](https://img.shields.io/badge/reader-fast--plate--ocr-00b894) ![Web app: Flask](https://img.shields.io/badge/web%20app-Flask-666666)
 
-Automatic licence-plate recognition: upload a photo of a vehicle and get back its plate number, a close-up of each plate, and the photo with plates outlined.
+Automatic licence-plate recognition: upload a photo of a vehicle and get back its plate number, a close-up of each plate, and the photo with plates outlined. It also reads plates from video and camera streams. A logged-in **traffic desk** keeps a searchable log of readings, with a dashboard, a watch-list, and a queue where people check uncertain readings. The interface is in English and Hindi.
 
 | Plates read exactly right | Indian plates read exactly right | Detection precision / recall on 882 unseen photos |
 | :---: | :---: | :---: |
-| **96%** (was 26%) | **87%** (was 28%) | **0.99 / 0.98** (was 0.77 / 0.84) |
+| **96%** (was 26%) | **87%** (was 28%) | **0.98 / 0.99** (was 0.77 / 0.84) |
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/example_dark.png">
@@ -39,9 +39,14 @@ The pipeline has four steps:
 3. **Indian plates**: a copy of the reader fine-tuned on Indian and blurry plates reads the plate first. If its reading fits an Indian plate format, it is used. Letters and digits are forced into the positions the format allows, which fixes mix-ups like `8`/`B` and `0`/`D`.
 4. **Double-check**: for other plates, two more plate-reading models read the same plate. If any of the three disagree, or the reader is unsure of a character, the reading is flagged as uncertain and the other readings are shown.
 
+Two extras run alongside:
+
+- **Large photos are also scanned in tiles.** On a photo much bigger than 640 px, the detector also scans overlapping 640 px tiles at full resolution, so distant plates are not shrunk away. The duplicate boxes are then merged.
+- **Each plate gets the type of vehicle it is on** (car, motorcycle, bus, truck, bicycle), from a standard COCO-trained YOLO26n model.
+
 ## Results
 
-All figures come from `python evaluate.py`, at the settings the app uses.
+All figures come from `python evaluate.py` (with `--independent`, `--india`, `--tiles` or `--video` where noted), at the settings the app uses.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/reading_accuracy_dark.png">
@@ -65,12 +70,12 @@ The remaining errors are characters that look alike, such as `O`/`0` and `U`/`V`
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/india_dark.png">
-  <img src="docs/images/india_light.png" alt="Bar chart: on 132 held-out Indian plates, exact readings go from 28% with the original reader to 49% with the format rule and 87% with the fine-tuned reader; shrunk to 20 px and blurred, from 2% to 4% to 50%; shrunk to 14 px, from 0% to 0% to 10%" width="720">
+  <img src="docs/images/india_light.png" alt="Bar chart: on 132 held-out Indian plates, exact readings go from 28% with the original reader to 49% with the format rule and 87% with the fine-tuned reader; shrunk to 20 px and blurred, from 2% to 4% to 51%; shrunk to 14 px, from 0% to 0% to 10%" width="720">
 </picture></p>
 
 Photos taken from far away or with digital zoom give plates that are small, blurred and over-compressed. The original reader also had little Indian training data. Two changes target this:
 
-- **A plate-format rule** (`plate_formats.py`). An Indian plate is a state code, a 1–2 digit district, 0–3 letters and 4 digits (`MH 12 AB 1234`), or the Bharat series (`22 BH 1234 AA`). For each layout the reader picks the most likely letter or digit in every position and keeps the most likely layout overall. Plates that do not look Indian are left alone.
+- **A plate-format rule** (`plate_formats.py`). An Indian plate is a state code, a 1–2 digit district, 0–3 letters and 4 digits (`MH 12 AB 1234`), or the Bharat series (`22 BH 1234 AA`). The state code must be one of the 41 in use, including `TG` for Telangana, and the district must exist in that state (for example `KA 01`–`KA 71`, `DL 1`–`DL 13`). For each layout the reader picks the most likely letter or digit in every position and keeps the most likely layout overall. Plates that do not look Indian are left alone.
 - **A fine-tuned reader** (`train_plate_reader.py`, `static/models/plate_reader_india.onnx`). It starts from the main reader and trains for 2,000 steps on synthetic Indian plates (`plate_synth.py`), on real Indian plate photos, and on other countries' plates. Most training images are degraded on the fly: shrunk, blurred, compressed, upscaled and re-lit. On the other countries' plates it is trained to keep the original model's answers, so it does not forget them.
 
 Measured with `python evaluate.py --india` on 132 Indian plates (271 photos) that were held out of training by plate number:
@@ -78,27 +83,33 @@ Measured with `python evaluate.py --india` on 132 Indian plates (271 photos) tha
 | | Original reader | + format rule | + fine-tuned reader (app default) |
 | --- | --- | --- | --- |
 | As photographed | 28% (77/271) | 49% (132/271) | **87%** (235/271) |
-| Shrunk to 20 px tall and blurred | 2% (5/271) | 4% (11/271) | **50%** (135/271) |
-| Shrunk to 14 px tall and blurred | 0% | 0% | **10%** (26/271) |
+| Shrunk to 20 px tall and blurred | 2% (5/271) | 4% (11/271) | **51%** (138/271) |
+| Shrunk to 14 px tall and blurred | 0% | 0% | **10%** (27/271) |
 
-On Indian plates the uncertain flag uses the reader's own confidence, since the global check readers misread most of them. As photographed it flags 59 readings and catches 32 of the 36 wrong ones. At 20 px it catches 134 of 136. The routing leaves non-Indian plates with the global reader: none of the 74 Roboflow plates was routed, and on the 50-plate set only its three Indian plates were, all read correctly (one more than before).
+On Indian plates the uncertain flag uses the reader's own confidence, since the global check readers misread most of them. As photographed it flags 59 readings and catches 32 of the 36 wrong ones. At 20 px it catches 132 of 133. The routing leaves non-Indian plates with the global reader: none of the 74 Roboflow plates was routed, and on the 50-plate set only its three Indian plates were, all read correctly (one more than before).
+
+The district check was added last. On the test plates it adds 3 correct readings at 20 px (135 to 138) and 1 at 14 px, and changes nothing as photographed. Six labels in the Indian dataset fall outside any real district (for example `DL40NA7238` and `ML111909`), so that dataset contains some labelling mistakes.
+
+Two-row plates (common on motorcycles, autos and trucks) do not need separate handling. The reader gets 27 of the 29 two-row test photos right as photographed and 20 of 29 at 20 px, against 208 of 242 and 135 of 242 for one-row plates.
 
 The blurred versions use the same kind of damage as the training augmentation, so they show what the model has learned to undo rather than every way a real photo can be blurred. Plates under about 15 px tall are still mostly unreadable, and are flagged as uncertain.
 
 <p align="center"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/detection_dark.png">
-  <img src="docs/images/detection_light.png" alt="Bar chart: on 882 unseen photos precision rises from 0.77 to 0.99 and recall from 0.84 to 0.98; on the Roboflow test split precision rises from 0.93 to 0.98 and recall stays at 0.87" width="720">
+  <img src="docs/images/detection_light.png" alt="Bar chart: on 882 unseen photos precision rises from 0.77 to 0.98 and recall from 0.84 to 0.99; on the Roboflow test split precision rises from 0.93 to 0.98 and recall stays at 0.87" width="720">
 </picture></p>
 
 **Plate detection** (a detection counts if it overlaps a real plate by IoU ≥ 0.5):
 
 | Test photos | Shipped detector (precision / recall) | Previous detector: YOLOv8n, 245 photos |
 | --- | --- | --- |
-| 882 photos from the second dataset's test split | **0.99 / 0.98** | 0.77 / 0.84 |
+| 882 photos from the second dataset's test split | **0.98 / 0.99** | 0.77 / 0.84 |
 | Roboflow test split, 35 photos, 45 plates | **0.98 / 0.87** | 0.93 / 0.87 |
 | Roboflow test + valid, 129 plates | **0.97 / 0.90** | 0.90 / 0.87 |
 
 Neither test split was used for training. The Roboflow valid split selected the best training epoch and the confidence cut-off. On the Roboflow test split the new detector makes 1 false detection where the previous one made 3, and all 23 readable plates are detected and read correctly (22 before).
+
+Only 35 of the 882 photos are large enough to be scanned in tiles. On those, tiling finds 2 more labelled plates and adds 4 unmatched detections (precision 0.986 → 0.981, recall 0.983 → 0.986). On inspection, about half of the unmatched detections in these photos are real plates that the dataset did not label, such as distant cars. The rest are stickers, a light and police livery.
 
 **What was tried and not adopted**
 
@@ -116,6 +127,22 @@ Neither test split was used for training. The Roboflow valid split selected the 
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/plate_size_dark.png">
   <img src="docs/images/plate_size_light.png" alt="Bar chart: exact readings fall from 96% at full size to 59% at half size and 27% at one third; super-resolution gives 96%, 60% and 27%" width="720">
 </picture></p>
+
+### Large photos and video
+
+Tiling was measured with `--tiles` on 46 large frames (1888×1212), each a 4×4 mosaic of photos from the second dataset's test split, 736 plates in all:
+
+| Detector on large frames | Precision | Recall | Time per frame (laptop CPU) |
+| --- | --- | --- | --- |
+| Whole frame only | 0.99 | 0.82 | 0.05 s |
+| Plus 640 px tiles (app default) | **1.00** | **1.00** | 0.64 s |
+
+For video, `video.py` follows each plate from frame to frame and combines its readings with a vote, character by character and weighted by confidence. Measured with `--video` on simulated video of the 271 held-out Indian plates: eight frames of each, every frame shrunk, shifted, blurred and compressed slightly differently.
+
+| Plate height in the frames | One frame read right | Vote over 8 frames read right |
+| --- | --- | --- |
+| About 20 px | 54% | **66%** |
+| About 16 px | 30% | **46%** |
 
 **Known limits.** Small plates are the main weakness (see also the Indian results above): when benchmark plates are shrunk to half size, exact readings fall from 96% to about 60%, and super-resolution does not recover them. The second dataset is mostly Vietnamese plates plus Open Images photos, so the detection figures say less about other countries.
 
@@ -185,6 +212,16 @@ For example: `PLATE_FORMAT=india PORT=5001 python app.py`.
 
 To re-train the Indian reader on your own or more data, see `train_plate_reader.py` under [Evaluating and re-training](#evaluating-and-re-training).
 
+### Video and camera streams
+
+```sh
+python video.py dashcam.mp4 --every 2 --csv plates.csv --annotated outlined.mp4
+python video.py rtsp://camera-address/stream --camera gate-1 --log    # log to the traffic desk
+python video.py 0                                                      # first webcam
+```
+
+Each plate is printed once, when it leaves the picture, with how many frames it was seen in and how many of their readings agree with the final one. A plate is flagged uncertain if the readings agree less than half the time.
+
 ### JSON API
 
 ```sh
@@ -198,7 +235,84 @@ curl -F "input_img=@car.jpg" http://localhost:5000/api/detect
              "box": [148, 170, 309, 285]}]}
 ```
 
-`box` is `[x1, y1, x2, y2]` in pixels of the uploaded image. `alternatives` lists different readings from the check models, and `region` is `null` when the reader is not sure of it. Errors return `{"error": "..."}` with status 400 (bad upload) or 500 (missing model weights).
+`box` is `[x1, y1, x2, y2]` in pixels of the uploaded image. `alternatives` lists different readings from the check models, and `region` is `null` when the reader is not sure of it. `vehicle` (not shown) is the vehicle type, or `null` when the plate is not on a recognised vehicle, as in close-ups. Errors return `{"error": "..."}` with status 400 (bad upload), 401 (wrong API key), 429 (too many requests) or 500 (missing model weights).
+
+Cameras and other systems can log readings to the traffic desk. To do so, send an officer's API key (made on the desk's Users page) and a source name:
+
+```sh
+curl -H "X-API-Key: $KEY" -F source=gate-1 -F "input_img=@car.jpg" https://your-server/api/detect
+```
+
+Each plate in the response then also has a `reading_id` and an `alerts` list of watch-list matches.
+
+## Traffic desk
+
+The public page stores nothing. The traffic desk at `/desk` is for staff, and it keeps a log:
+
+- **Log readings**: upload photos or video clips with a source name (a camera, a checkpoint). Cameras can also log through `video.py --log` or the API.
+- **Search** by plate, with `*` and `?` wildcards (`KA01*`, `MH12??1234`), and by source, time and status. Export the results as CSV.
+- **Dashboard**: readings per hour (or per day over 7 days), by state, by vehicle type and by source.
+- **Review queue**: uncertain readings wait for a person to confirm, correct or reject them while looking at the plate close-up. Search finds corrected readings under their corrected number.
+- **Watch-list**: plates on it raise an alert when read, including when a reviewer corrects a reading to a watched plate. Alerts show whether the reading was uncertain, and each alert is marked as checked.
+- **Audit log** of every log-in, search, export, review, watch-list change and user change.
+
+Create the first account from the command line, then add others on the Users page:
+
+```sh
+python storage.py add-user admin --role admin     # asks for a password (10+ characters)
+SECRET_KEY=$(python -c "import secrets; print(secrets.token_hex(32))") gunicorn app:app
+```
+
+| Role | Can |
+| --- | --- |
+| `viewer` | Search, see the dashboard and alerts |
+| `officer` | All of that, plus log readings, review, manage the watch-list, export CSV, use an API key |
+| `admin` | All of that, plus add and disable users, make API keys and read the audit log |
+
+Readings are stored in SQLite (`instance/plates.db`), together with a small close-up of each plate. Readings and alerts older than `RETENTION_DAYS` (30 by default) are deleted automatically. Run `python storage.py purge` to delete them now.
+
+## Privacy and lawful use
+
+Plate numbers, together with times and places, are personal data. In India they fall under the Digital Personal Data Protection Act, 2023. The app is built to collect as little as it can, but the organisation that deploys it decides what is lawful and must make sure it is.
+
+- **The public page and the API without a key store nothing.** Photos are processed in memory. The server log records only how many plates were found, never the numbers.
+- **The desk keeps data only for `RETENTION_DAYS`.** Set `STORE_CROPS=0` to keep no images at all. Every access is in the audit log. Sessions expire after 8 hours, cookies are HTTP-only and same-site, and every form is protected against cross-site request forgery.
+- **A person checks before anyone acts.** The reader still makes mistakes, especially on small, blurred or unusual plates. Treat a reading or an alert as a lead to verify against the close-up and the vehicle, never as proof for a fine or a stop.
+- **Vehicle owner lookups** (Vahan, e-Challan and similar government systems) are not built in. They are available only to authorised agencies, through the official access process of the Ministry of Road Transport and Highways and the National Informatics Centre. Do not scrape them.
+- **Licences**: the Indian training data was published without a licence (see [Datasets and models](#datasets-and-models)). The YOLO detector is under AGPL-3.0, which requires publishing your source code if you offer a modified version as a network service, unless you buy an Ultralytics licence. Check both before public or commercial deployment.
+
+## Deploying
+
+### Docker with HTTPS
+
+`deploy/docker-compose.yml` runs the app behind [Caddy](https://caddyserver.com), which gets and renews a Let's Encrypt certificate for your domain:
+
+```sh
+cp deploy/env.example deploy/.env      # set DOMAIN and SECRET_KEY
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+docker compose -f deploy/docker-compose.yml exec app python storage.py add-user admin --role admin
+```
+
+The image (about 2.6 GB) downloads all models at build time, so it runs without internet access. This was checked by running it with networking switched off. It uses CPU-only PyTorch; to use a GPU, remove the PyTorch index URL from the `Dockerfile`. The database is kept in the `plate-data` volume. To run without Caddy: `docker build -t plate-reader . && docker run -p 8000:8000 -e SECRET_KEY=... -v plate-data:/app/instance plate-reader`.
+
+### Faster detection on GPUs and edge devices
+
+```sh
+python export_models.py                       # ONNX
+python export_models.py --format openvino     # Intel CPUs and integrated GPUs (pip install openvino)
+python export_models.py --format engine --half --device 0   # NVIDIA TensorRT, e.g. on a Jetson
+PLATE_MODEL_PATH=static/models/exported/plate_detector.onnx gunicorn app:app
+```
+
+The script exports the detector to `static/models/exported/`. It then times the export against the PyTorch model on the 35 Roboflow test photos and checks that both find the same plates. On an Apple M5 CPU:
+
+| Detector | Time per photo | Same boxes as PyTorch |
+| --- | --- | --- |
+| PyTorch (default) | 48–50 ms | |
+| ONNX Runtime | 38 ms (1.3× faster) | 123/123 |
+| OpenVINO | 31 ms (1.6× faster) | 123/123 |
+
+The plate readers are already ONNX models.
 
 ### Settings
 
@@ -217,8 +331,18 @@ All optional, as environment variables:
 | `OCR_PAD` | `0.05` | Margin added around a plate before reading, as a fraction of its size (`0` for the other engines) |
 | `PLATE_MODEL_PATH` | `static/models/plate_detector.pt` | Detector weights |
 | `TESSERACT_CMD` | `tesseract` on `PATH` | Only for `OCR_ENGINE=tesseract` |
+| `TILE_SIZE` | `640` | Tile size for scanning large photos; `0` to scan the whole photo only |
+| `VEHICLE_TYPE_MODEL` | `static/models/yolo26n.pt` | COCO model for vehicle types (downloaded on first use); empty to disable |
+| `MAX_UPLOAD_MB` | `64` | Largest upload (videos on the desk) |
+| `RATE_LIMIT_PER_MINUTE` | `30` | Uploads per minute per client address on the public page and keyless API; `0` for no limit |
+| `DATABASE_PATH` | `instance/plates.db` | Traffic-desk database |
+| `RETENTION_DAYS` | `30` | Readings older than this are deleted; `0` keeps them forever |
+| `STORE_CROPS` | `1` | `0` keeps no plate images in the desk log |
+| `VIDEO_MAX_FRAMES` | `900` | Frames read per video uploaded on the desk |
+| `SESSION_COOKIE_SECURE` | `0` | `1` when served over HTTPS (set by the Docker setup) |
+| `TRUST_PROXY` | `0` | `1` only behind a reverse proxy, to take the client address from it (set by the Docker setup) |
 | `PORT` | `5000` | Development server only |
-| `SECRET_KEY` | development placeholder | Set it in production |
+| `SECRET_KEY` | development placeholder | **Must** be set to a long random value in production; it signs the desk's log-in sessions |
 
 ## Evaluating and re-training
 
@@ -255,13 +379,18 @@ To use EasyOCR or Tesseract, install the optional packages listed in `requiremen
 pytest
 ```
 
-Most tests use a fake detector, covering upload errors, the optional vehicle filter, the confidence cut-off, uncertain flags and the JSON API. `test_real_model_finds_and_reads_plate` runs the shipped detector and plate reader on `tests/data/car.jpg` and expects `FAG643`. `tests/test_plate_formats.py` checks the plate-format rule, and two tests check that drawn Indian plates go to the Indian reader. The EasyOCR and Tesseract tests are skipped if those are not installed.
+Most tests use a fake detector, covering upload errors, the optional vehicle filter, the confidence cut-off, uncertain flags and the JSON API. `tests/test_desk.py` covers the desk: storage, wildcard search, retention, watch-list alerts, review, log-in, roles, forgery protection, rate limits, API keys and Hindi. `tests/test_video_tiles.py` covers the video vote and tracker, tiling and vehicle types. `test_real_model_finds_and_reads_plate` runs the shipped detector and plate reader on `tests/data/car.jpg` and expects `FAG643`. `tests/test_plate_formats.py` checks the plate-format rule, and two tests check that drawn Indian plates go to the Indian reader. The EasyOCR and Tesseract tests are skipped if those are not installed.
 
 ## Repository layout
 
 | Path | What it is |
 | --- | --- |
 | `app.py`, `config.py`, `templates/` | Flask web app and JSON API |
+| `desk.py`, `storage.py`, `templates/desk/` | Traffic desk and its SQLite storage (`python storage.py add-user` / `purge`) |
+| `video.py` | Reads plates from video files, webcams and streams |
+| `i18n.py` | Hindi interface text |
+| `Dockerfile`, `deploy/` | Container image, and Docker Compose with Caddy for HTTPS |
+| `export_models.py` | Exports the detector to ONNX, OpenVINO, TensorRT and other formats |
 | `static/models/plate_detector.pt` | Trained plate-detector weights used by the app |
 | `evaluate.py`, `benchmark/` | Evaluation script and two sets of hand-labelled plate text |
 | `train_plate_detector.py` | Re-trains the plate detector |
@@ -281,10 +410,10 @@ The notebook's character detector (66 classes, `train2/`) reaches mAP50 0.31 aft
 
 ## Further improvements
 
-- **Small and distant plates**: train and run the detector at a higher resolution, and add small-plate photos to the training set.
+- **Real Indian photos with known plate numbers**, under a clear licence, from the cameras the app would run on (day, night, rain, two-row and commercial plates). They are needed to measure real-world accuracy and to train on real blur instead of simulated blur. No suitable openly licensed set was found: the one CC BY 4.0 Indian plate dataset on Hugging Face holds no images.
+- **Small plates in single photos**: tiling helps when the photo has the pixels. Below about 15 px of plate height, only more frames (video) or a better camera help.
 - **Format rules for more countries**, using the predicted region to settle `O`/`0`-style confusions.
-- **Real blurry Indian photos with known plate numbers**, to measure and train on real zoom blur instead of simulated blur.
-- **Video**: track plates across frames and combine the readings.
+- **Translations into more Indian languages** (add a dictionary to `i18n.py`).
 - **A benchmark from more countries**, with photos known to be outside the plate reader's training data.
 
 ## Datasets and models
@@ -293,4 +422,4 @@ The notebook's character detector (66 classes, `train2/`) reaches mAP50 0.31 aft
 - License Plate Object Detection (Hugging Face, `keremberke/license-plate-object-detection`, CC BY 4.0): 6,176 train, 1,765 valid and 882 test images; plates only.
 - Indian Number Plate (Hugging Face, `zenitsu09/indian-number-plate`): 1,709 plate crops with plate text, used to fine-tune and test the Indian plate reader. **No licence is stated on the dataset page**; check its terms before redistributing the fine-tuned reader.
 - Character detection, used by the notebooks: <https://universe.roboflow.com/alphabettraining/character-detection-iis85/dataset/2> (CC BY 4.0)
-- Plate reader: fast-plate-ocr (MIT licence); the Indian reader is fine-tuned from its `cct-s-v2-global-model`. Detector: Ultralytics YOLO26 (AGPL-3.0).
+- Plate reader: fast-plate-ocr (MIT licence); the Indian reader is fine-tuned from its `cct-s-v2-global-model`. Detector: Ultralytics YOLO26 (AGPL-3.0); vehicle types: the COCO-pretrained YOLO26n (AGPL-3.0).

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h1>{{ _('Log readings') }}</h1>
+  {% for a in alerts[:5] %}<div class="alert">{{ _('Watch-list match') }}: <b>{{ a.plate }}</b> — {{ a.reason }} · {{ a.source }} · {{ a.seen }}{% if a.uncertain %} · {{ _('Uncertain') }}{% endif %} · <a href="{{ url_for('desk.watch') }}">{{ _('Alerts') }}</a></div>{% endfor %}
+  {% if current_user.role != 'viewer' %}
+  <form class="row" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>{{ _('Camera or location') }} <input name="source" value="{{ source }}" required maxlength="60"></label>
+    <label>{{ _('Photo or video') }} <input type="file" name="media" accept="image/*,video/*" required></label>
+    <button type="submit">{{ _('Log') }}</button>
+  </form>
+  <p class="hint">{{ _('Readings are deleted after') }} {{ retention }} {{ _('days') }}.</p>
+  {% endif %}
+  {% if error %}<p class="error">{{ _(error) }}</p>
+  {% elif plates is not none %}{% include '_plates.html' %}{% endif %}
+{% endblock %}

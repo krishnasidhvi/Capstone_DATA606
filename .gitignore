@@ -6,3 +6,9 @@ database.db
 runs/
 .pytest_cache/
 datasets/
+static/models/yolo26n.pt
+instance/
+*.db
+*.onnx.tmp
+static/models/exported/
+deploy/.env

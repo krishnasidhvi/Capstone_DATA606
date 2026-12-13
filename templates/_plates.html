@@ -1,0 +1,20 @@
+{# Result cards for analysed plates; used by the public page and the desk. #}
+{% if plates %}
+  <p>{{ _('Found') }} {{ plates|length }} {{ _('plate(s)') }}:</p>
+  <div class="plates">
+    {% for p in plates %}
+      <div class="card{{ ' uncertain' if p.uncertain }}">
+        <img src="{{ p.crop_uri }}" alt="{{ _('Close-up of detected plate') }}">
+        <div class="plate">{{ p.text or '—' }}</div>
+        {% if p.region or p.vehicle %}<div class="meta">{{ p.region or '' }}{{ ' · ' if p.region and p.vehicle }}{{ _(p.vehicle) if p.vehicle else '' }}</div>{% endif %}
+        <div class="meta">{{ _('Detection') }} {{ '%.0f'|format(p.detection_confidence * 100) }}% · {{ _('Reading') }} {{ '%.0f'|format(p.ocr_confidence * 100) }}%</div>
+        {% if p.uncertain %}<div class="flag">{{ _('Could not read the characters') if not p.text else _('Uncertain reading: check the close-up') }}</div>{% endif %}
+        {% if p.alternatives %}<div class="meta">{{ _('Could also be') }}: {% for a in p.alternatives %}<span class="alt">{{ a }}</span>{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
+        {% if p.alerts %}{% for a in p.alerts %}<div class="alert">{{ _('Watch-list match') }}: {{ a.plate }} — {{ a.reason }}</div>{% endfor %}{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <p>{{ _('No number plate found in this photo.') }}</p>
+{% endif %}
+{% if result_image %}<img class="result" src="{{ result_image }}" alt="{{ _('Photo with detected plates outlined') }}">{% endif %}

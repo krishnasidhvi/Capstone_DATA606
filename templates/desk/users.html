@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h1>{{ _('Users') }}</h1>
+  {% if new_key %}<p class="notice">{{ _('API key (shown once, copy it now)') }} — {{ new_key[0] }}: <code>{{ new_key[1] }}</code></p>{% endif %}
+  <div class="table-wrap"><table>
+    <tr><th>{{ _('User') }}</th><th>{{ _('Role') }}</th><th>{{ _('Active') }}</th><th></th></tr>
+    {% for u in users %}
+    <tr><td>{{ u.username }}</td><td>{{ u.role }}</td><td>{{ '✓' if u.active else '—' }}</td>
+      <td><form class="row" method="post" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="active" value="{{ 0 if u.active else 1 }}">
+        <button class="plain" name="toggle" value="{{ u.id }}">{{ _('Disable') if u.active else _('Enable') }}</button>
+        <button class="plain" name="key_for" value="{{ u.username }}">{{ _('New API key') }}</button></form></td></tr>
+    {% endfor %}
+  </table></div>
+  <h2>{{ _('Add user') }}</h2>
+  <form class="row" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>{{ _('Username') }} <input name="username" required></label>
+    <label>{{ _('Password') }} <input name="password" type="password" minlength="10" required autocomplete="new-password"></label>
+    <label>{{ _('Role') }} <select name="role">{% for r in roles %}<option {{ 'selected' if r == 'officer' }}>{{ r }}</option>{% endfor %}</select></label>
+    <button type="submit">{{ _('Add') }}</button>
+  </form>
+{% endblock %}
