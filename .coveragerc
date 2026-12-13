@@ -7,3 +7,5 @@ source = .
 branch = True
 omit =
     tests/*
+    # mutmut's working copy of the code (setup.cfg)
+    mutants/*

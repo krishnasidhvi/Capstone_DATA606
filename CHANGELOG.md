@@ -16,6 +16,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Tests for `web/build.py` (`tests/test_web_build.py`) and `docs/make_figures.py` (`tests/test_make_figures.py`). Every Python file in the repository is now counted in the coverage badge, at 100%.
 - A [Test coverage](README.md#test-coverage) section in the README: coverage per file, how to measure it, and what 100% does and does not mean.
 - Tests that open the desk's log-in, home, search and users pages, draw a plate with no reading, and train until the data runs out. Branch coverage is now 100% too, and the coverage badge counts branches as well as lines.
+- Mutation testing in CI with [mutmut](https://github.com/boxed/mutmut) (`.github/workflows/mutation.yml`, settings in `setup.cfg`): on every push to `main`, thousands of small changes are made to the code and the share the tests catch is reported in the run's summary and a new **mutation score** badge. It is reported only and does not fail the build. The first run caught 82.8% (5,184 of 6,264). See [Mutation testing](README.md#mutation-testing).
 
 ### Removed
 

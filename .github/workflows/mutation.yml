@@ -1,0 +1,105 @@
+# Mutation testing with mutmut (settings in setup.cfg): thousands of small
+# changes are made to the code, one at a time, and the tests that reach each
+# change are run. The share of changes the tests catch is the mutation score.
+# It is only reported, in the run's summary and in the README's badge: a low
+# score does not fail the build. The job fails only if mutmut itself fails.
+# A full run takes about an hour, so it runs on pushes to main (and by hand from
+# the Actions tab), not on pull requests.
+name: Mutation testing
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  # Let a run finish (pushes can be less than an hour apart); only the newest
+  # waiting run is kept.
+  cancel-in-progress: false
+
+jobs:
+  mutmut:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: write   # only used to update the mutation badge on the "badges" branch
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        # The same as the tests workflow, plus mutmut (pinned: its results and
+        # settings change between versions).
+        run: |
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install -r requirements.txt
+          pip install onnx onnxslim onnx2torch mutmut==3.10.0
+      - name: Run mutmut
+        run: mutmut run
+      - name: Report the mutation score
+        run: |
+          mutmut export-cicd-stats
+          mutmut results --all true > mutmut-results.txt
+          python - <<'EOF'
+          import collections, json, os
+          s = json.load(open('mutants/mutmut-cicd-stats.json'))
+          tested = s['total'] - s['skipped']
+          caught = s['killed'] + s['timeout']
+          score = 100 * caught / tested if tested else 0.0
+
+          # Per file, from lines like "    app.x_read_plate__mutmut_12: survived".
+          by_file = collections.defaultdict(collections.Counter)
+          survivors = collections.defaultdict(list)
+          for line in open('mutmut-results.txt'):
+              name, _, status = line.strip().rpartition(': ')
+              if not name:
+                  continue
+              module = name.split('.')[0]
+              by_file[module][status] += 1
+              if status == 'survived':
+                  survivors[module].append(name)
+
+          out = [f'## Mutation score: {score:.1f}%', '',
+                 f'{caught:,} of {tested:,} changes to the code were caught by the tests '
+                 f'({s["killed"]:,} made a test fail, {s["timeout"]:,} made the tests time out). '
+                 f'{s["survived"]:,} survived; {s["no_tests"]:,} were in code no test reaches; '
+                 f'{s["suspicious"]:,} suspicious; {s["segfault"]:,} crashed. '
+                 'This is reported only: it does not fail the build.', '',
+                 '| File | Changes | Caught | Survived | Score |', '|---|---:|---:|---:|---:|']
+          for module in sorted(by_file):
+              c = by_file[module]
+              n = sum(v for k, v in c.items() if k != 'skipped')
+              k = c['killed'] + c['timeout']
+              out.append(f'| `{module}.py` | {n:,} | {k:,} | {c["survived"]:,} | {100 * k / n if n else 0:.1f}% |')
+          out += ['', 'To see a surviving change: `mutmut show <name>` after `mutmut run` '
+                      '(the full list is in the `mutmut-results` artifact).', '']
+          for module in sorted(survivors):
+              out += [f'<details><summary><code>{module}.py</code>: {len(survivors[module])} survived</summary>', '',
+                      *(f'- `{n}`' for n in survivors[module]), '', '</details>']
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
+              f.write('\n'.join(out) + '\n')
+
+          color = next(c for limit, c in [(90, 'brightgreen'), (80, 'green'), (70, 'yellowgreen'),
+                                          (60, 'yellow'), (50, 'orange'), (0, 'red')] if score >= limit)
+          json.dump({'schemaVersion': 1, 'label': 'mutation score', 'message': f'{score:.0f}%', 'color': color},
+                    open('mutation-badge.json', 'w'))
+          print(f'mutation score {score:.1f}% ({caught} of {tested} caught, {s["survived"]} survived)')
+          EOF
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mutmut-results
+          path: |
+            mutmut-results.txt
+            mutants/mutmut-cicd-stats.json
+      # On main, publish the score to the "badges" branch for the README's badge.
+      - name: Publish the mutation badge
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/publish-badge.sh mutation-badge.json mutation.json

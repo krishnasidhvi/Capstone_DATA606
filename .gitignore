@@ -16,3 +16,4 @@ web/models/
 .coverage
 coverage.json
 coverage-badge.json
+mutants/

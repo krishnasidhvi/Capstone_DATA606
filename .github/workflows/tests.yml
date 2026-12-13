@@ -55,10 +55,4 @@ jobs:
                     open('coverage-badge.json', 'w'))
           print(f'coverage {pct:.1f}%')
           EOF
-          mkdir badges && cp coverage-badge.json badges/coverage.json && cd badges
-          git init -q -b badges
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add coverage.json
-          git commit -qm "Coverage badge for ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" badges
+          .github/scripts/publish-badge.sh coverage-badge.json coverage.json

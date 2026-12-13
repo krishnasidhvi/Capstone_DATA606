@@ -2,7 +2,7 @@
 
 [![Live demo: try it in your browser](https://img.shields.io/badge/live%20demo-try%20it%20in%20your%20browser-e8590c?style=for-the-badge)](https://krishnasidhvi.github.io/Capstone_DATA606/)
 
-[![Tests](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/tests.yml) [![Test coverage of the app](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fkrishnasidhvi%2FCapstone_DATA606%2Fbadges%2Fcoverage.json)](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/tests.yml) [![Demo deployment](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/pages.yml) [![Latest release](https://img.shields.io/github/v/release/krishnasidhvi/Capstone_DATA606?label=release&color=2ea44f)](https://github.com/krishnasidhvi/Capstone_DATA606/releases/latest) [![License: AGPL-3.0](https://img.shields.io/github/license/krishnasidhvi/Capstone_DATA606)](LICENSE) [![Python versions tested in CI](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fkrishnasidhvi%2FCapstone_DATA606%2Fmain%2F.github%2Fworkflows%2Ftests.yml&query=%24.jobs.pytest.strategy.matrix.python-version&label=python&logo=python&logoColor=white&color=3776ab)](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/tests.yml) ![Detector: YOLO26s](https://img.shields.io/badge/detector-YOLO26s-257de0) ![Reader: fast-plate-ocr](https://img.shields.io/badge/reader-fast--plate--ocr-00b894) ![Web app: Flask](https://img.shields.io/badge/web%20app-Flask-666666)
+[![Tests](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/tests.yml) [![Test coverage of the app](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fkrishnasidhvi%2FCapstone_DATA606%2Fbadges%2Fcoverage.json)](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/tests.yml) [![Mutation score: share of deliberate changes to the code the tests catch](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fkrishnasidhvi%2FCapstone_DATA606%2Fbadges%2Fmutation.json)](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/mutation.yml) [![Demo deployment](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/pages.yml/badge.svg?branch=main)](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/pages.yml) [![Latest release](https://img.shields.io/github/v/release/krishnasidhvi/Capstone_DATA606?label=release&color=2ea44f)](https://github.com/krishnasidhvi/Capstone_DATA606/releases/latest) [![License: AGPL-3.0](https://img.shields.io/github/license/krishnasidhvi/Capstone_DATA606)](LICENSE) [![Python versions tested in CI](https://img.shields.io/badge/dynamic/yaml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fkrishnasidhvi%2FCapstone_DATA606%2Fmain%2F.github%2Fworkflows%2Ftests.yml&query=%24.jobs.pytest.strategy.matrix.python-version&label=python&logo=python&logoColor=white&color=3776ab)](https://github.com/krishnasidhvi/Capstone_DATA606/actions/workflows/tests.yml) ![Detector: YOLO26s](https://img.shields.io/badge/detector-YOLO26s-257de0) ![Reader: fast-plate-ocr](https://img.shields.io/badge/reader-fast--plate--ocr-00b894) ![Web app: Flask](https://img.shields.io/badge/web%20app-Flask-666666)
 
 Automatic licence-plate recognition: upload a photo of a vehicle and get back its plate number, a close-up of each plate, and the photo with plates outlined. It also reads plates from video and camera streams. A logged-in **traffic desk** keeps a searchable log of readings, with a dashboard, a watch-list, and a queue where people check uncertain readings. The interface is in English and Hindi.
 
@@ -442,7 +442,7 @@ To use EasyOCR or Tesseract, install the optional packages listed in `requiremen
 pytest
 ```
 
-GitHub Actions runs the tests on Python 3.10, 3.11 and 3.12 for every push and pull request (`.github/workflows/tests.yml`); the **Tests** badge at the top shows the latest result on `main`. The **coverage** badge shows the share of code the tests run; see [Test coverage](#test-coverage).
+GitHub Actions runs the tests on Python 3.10, 3.11 and 3.12 for every push and pull request (`.github/workflows/tests.yml`); the **Tests** badge at the top shows the latest result on `main`. The **coverage** badge shows the share of code the tests run; see [Test coverage](#test-coverage). The **mutation score** badge shows the share of deliberate mistakes the tests catch; see [Mutation testing](#mutation-testing).
 
 Most tests use a fake detector, covering upload errors, the optional vehicle filter, the confidence cut-off, uncertain flags and the JSON API. `tests/test_desk.py` covers the desk: storage, wildcard search, retention, watch-list alerts, review, log-in, roles, forgery protection, rate limits, API keys and Hindi. `tests/test_desk_routes.py` goes through the desk's pages one by one: safe redirects after log-in, the warning about the placeholder `SECRET_KEY`, log-out, missing and unreadable uploads, video uploads (and that the temporary copy is deleted), crops, review, the watch-list and alerts, enabling and disabling users, refused new users and the audit page. `tests/test_storage.py` tests `storage.py` on its own: crop shrinking, retention (including turning it off), search by time and review status, the dashboard counts by hour and by day, watch-list updates, API keys of disabled users, the audit trail and the `storage.py` command line. `tests/test_app_paths.py` reaches the rest of `app.py`: the EasyOCR and Tesseract readers with stand-in modules (so they run without either installed), how the Indian, main and check readers' results are combined, the old misspelled weights path, boxes outside the image, the rate-limit window, error answers, shrinking large result images, running behind a proxy (`TRUST_PROXY`) and starting the server with `python app.py`. `tests/test_video_tiles.py` covers the video vote and tracker, tiling and vehicle types, and `tests/test_video.py` runs `video.py` end to end on generated videos: tracking, voting, the annotated output and the command line with CSV and desk logging, including `python video.py` itself. The training and evaluation scripts are tested without downloading datasets or training real models: `tests/test_evaluate.py` runs every `evaluate.py` report on tiny generated datasets with a stand-in detector and reader, so the printed figures can be checked by hand; `tests/test_train_detector_export.py` uses a stand-in for Ultralytics' YOLO to check the downloads, the merged training set (group caps and pseudo-labelled vehicles), training and the export comparison; `tests/test_plate_synth.py` checks the synthetic plates and degradations; and `tests/test_train_reader.py` checks the Indian data splits (no plate in two splits), the replay crops, a short real training run of a tiny stand-in model, and the real fast-plate-ocr model converted to PyTorch with its trained weights written back into ONNX. `tests/test_web_build.py` builds the demo's files into a fake repository (float16 weights cast back to float32 inside the model, the readers' settings, the version hash the page uses to re-download, the shared district rule and the Hindi text), and `tests/test_make_figures.py` draws every README chart in both themes and checks its headline labels against the README's own figures. `test_real_model_finds_and_reads_plate` runs the shipped detector and plate reader on `tests/data/car.jpg` and expects `FAG643`. `tests/test_plate_formats.py` checks the plate-format rule, and two tests check that drawn Indian plates go to the Indian reader. The EasyOCR and Tesseract tests on real images are skipped if those are not installed.
 
@@ -477,7 +477,7 @@ pytest --cov --cov-report=html           # browsable report in htmlcov/
 **What 100% does and does not mean.**
 
 - **Branches.** Branches are counted as well as lines, so a test that only ever takes one side of an `if` leaves the figure below 100%.
-- **Checked against deliberate mistakes.** A line that runs is not necessarily checked. While writing these tests, every file in the table except `config.py`, `i18n.py` and `plate_formats.py` was broken on purpose (77 small changes in all, such as skipping a check or swapping a value) to confirm a test fails. Every change was caught, after a few tests were strengthened. This was done by hand and is not part of CI.
+- **Checked against deliberate mistakes.** A line that runs is not necessarily checked. While writing these tests, every file in the table except `config.py`, `i18n.py` and `plate_formats.py` was broken on purpose by hand (77 small changes in all, such as skipping a check or swapping a value) to confirm a test fails. Every change was caught, after a few tests were strengthened. CI now does the same automatically, with thousands of changes: see [Mutation testing](#mutation-testing).
 - **Stand-ins.** Most tests replace the detector, the plate readers, downloads and training with small stand-ins, so they run in seconds without a GPU. The real models are run by a few tests in `test_app.py` (the shipped detector and plate readers on a real photo and on drawn Indian plates) and by the plate reader conversion and export tests in `test_train_reader.py`. How accurate the models are is measured by `evaluate.py` (see [Results](#results)), not by the tests.
 - **Optional tools.** Some tests need tools that are not in `requirements.txt` and are skipped without them:
   - `onnx`, `onnxslim` and `onnx2torch` for the plate reader export and the demo build (CI installs them);
@@ -486,6 +486,42 @@ pytest --cov --cov-report=html           # browsable report in htmlcov/
   Coverage stays at 100% without EasyOCR and Tesseract because `test_app_paths.py` covers their code with stand-ins.
 
 When you change the code, add tests that keep every line and branch running. CI prints the per-file figures in its log for every push and pull request.
+
+### Mutation testing
+
+Coverage shows which code the tests run, not whether they would notice if it were wrong. Mutation testing checks that: [mutmut](https://github.com/boxed/mutmut) makes thousands of small changes to the code, one at a time (flipping a comparison, changing a number, replacing a string, dropping an argument), and runs the tests that reach each change. A change that makes a test fail, or makes the tests run far longer than usual (an endless loop, for example), is **caught**; one the tests do not notice **survived**. The mutation score is the share caught.
+
+CI runs it on every push to `main` (`.github/workflows/mutation.yml`, settings in `setup.cfg`); it takes about an hour, so it does not run on pull requests. The score is **only reported**, in the **mutation score** badge and in each run's summary, which has a table per file and the list of changes that survived. A low score does not fail the build.
+
+The first full run, before the CI settings were final, caught 5,184 of 6,264 changes: **82.8%**.
+
+| File | Changes | Caught | Score |
+|---|---:|---:|---:|
+| `plate_formats.py` | 234 | 230 | 98.3% |
+| `train_plate_reader.py` | 1,042 | 996 | 95.6% |
+| `train_plate_detector.py` | 388 | 347 | 89.4% |
+| `evaluate.py` | 1,045 | 924 | 88.4% |
+| `video.py` | 522 | 426 | 81.6% |
+| `desk.py` | 116 | 94 | 81.0% |
+| `export_models.py` | 322 | 248 | 77.0% |
+| `plate_synth.py` | 913 | 689 | 75.5% |
+| `i18n.py` | 8 | 6 | 75.0% |
+| `app.py` | 1,004 | 738 | 73.5% |
+| `storage.py` | 670 | 486 | 72.5% |
+| **Total** | **6,264** | **5,184** | **82.8%** |
+
+`config.py` holds only settings, so mutmut finds nothing to change in it. `web/build.py` and `docs/make_figures.py` are left out because their tests run them as scripts, which mutmut cannot trace back to a test.
+
+Not every survivor is a gap in the tests. Some changes make no difference to what the code does: from the first run, `argmax(-1)` changed to `argmax(+1)` on a two-dimensional array (the same axis), a reworded `--help` text, or the detector told to print progress. Others are real gaps: changing `and` to `or` in the check that a plate's centre lies inside a vehicle's box (`vehicle_types` in `app.py`) survived, because no test has a plate whose centre is within the vehicle's width but not its height, or the reverse. The list in the CI summary is a place to look for tests worth adding, not a list of bugs.
+
+To run it yourself (Linux or macOS; about an hour on 4 cores):
+
+```sh
+pip install mutmut==3.10.0
+mutmut run                       # results are kept in mutants/, so a second run only retests what changed
+mutmut results                   # the changes that survived
+mutmut show <name>               # the change itself, as a diff
+```
 
 ## Repository layout
 
