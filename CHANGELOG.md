@@ -11,6 +11,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Tests for the desk's pages (`tests/test_desk_routes.py`): `desk.py` 80% → 100%, the app as a whole 87% → 92%.
 - Tests for `storage.py` (`tests/test_storage.py`): `storage.py` 87% → 100%, the app as a whole 92% → 95%.
 - Tests for the rest of `app.py` (`tests/test_app_paths.py`): `app.py` 86% → 100%, the app as a whole 95% → 99%.
+- A test that runs `python video.py` as a program: `video.py` 99% → 100%, so every file of the app is now fully covered.
 
 ### Removed
 

@@ -2,6 +2,7 @@
 output and the command line. Videos are generated here; a stand-in detector
 finds the white "plate" drawn in each frame, so no model is loaded."""
 import csv
+import runpy
 import sys
 
 import cv2
@@ -173,3 +174,19 @@ def test_command_line_without_log_stores_nothing(tmp_path, detector, monkeypatch
     video.main()
     assert '(uncertain)' in capsys.readouterr().out
     assert storage.search() == []
+
+
+def test_running_video_py_as_a_program(tmp_path, detector, monkeypatch, capsys):
+    # `python video.py ...` goes through the __main__ guard; the stand-in detector is on the shared app module
+    path = make_video(tmp_path / 'clip.avi', moving(4))
+    detector(['KA01AB1234'], confidence=0.95)
+    out = tmp_path / 'plates.csv'
+    monkeypatch.setattr(sys, 'argv', ['video.py', path, '--csv', str(out)])
+    runpy.run_path(video.__file__, run_name='__main__')
+    assert '1 plates in' in capsys.readouterr().out
+    assert list(csv.reader(open(out)))[1][1] == 'KA01AB1234'
+    assert storage.search() == []
+
+    capsys.readouterr()
+    runpy.run_path(video.__file__, run_name='not_main')      # imported, not run: does nothing
+    assert capsys.readouterr().out == ''
