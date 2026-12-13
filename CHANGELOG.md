@@ -18,6 +18,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Tests that open the desk's log-in, home, search and users pages, draw a plate with no reading, and train until the data runs out. Branch coverage is now 100% too, and the coverage badge counts branches as well as lines.
 - Mutation testing in CI with [mutmut](https://github.com/boxed/mutmut) (`.github/workflows/mutation.yml`, settings in `setup.cfg`): on every push to `main`, thousands of small changes are made to the code and the share the tests catch is reported in the run's summary and a new **mutation score** badge. It is reported only and does not fail the build. The latest run caught 80.7% (5,053 of 6,264). See [Mutation testing](README.md#mutation-testing).
 - Tests for the changes to `app.py` that survived mutation testing (`tests/test_app_exact.py`, 84 tests): box and tile edges, merging duplicate boxes, model settings, rounding, the Tesseract clean-up and the annotated image pixel for pixel.
+- Tests for the changes to `plate_synth.py` that survived mutation testing (`tests/test_plate_synth_exact.py`, 26 tests): every random choice the synthetic plates and degradations make, and the resulting images pixel for pixel.
 
 ### Removed
 
