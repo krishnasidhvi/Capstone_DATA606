@@ -1,0 +1,26 @@
+name: Translation fix or new language
+description: Improve the Hindi text, or offer another Indian language.
+title: "[Translation]: "
+labels: ["translation"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What would you like to do?
+      options:
+        - Fix or improve Hindi text
+        - Add another language
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where does the text appear?
+      placeholder: e.g. online demo, result card; traffic desk, review page
+  - type: textarea
+    id: text
+    attributes:
+      label: Current text and your suggestion
+      description: The English text, the current translation, and your version. All interface text is in `i18n.py`, keyed by the English.
+    validations:
+      required: true

@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in the app, demo, desk, API or scripts is broken (not a reading mistake).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a wrong or missing plate reading, use the **Wrong or missing plate reading** form instead. For a security problem, do not open an issue: use **Report a vulnerability** on the Security tab.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - Online demo
+        - Web app (public page)
+        - JSON API
+        - Traffic desk
+        - video.py
+        - Docker / deployment
+        - evaluate.py, training or export scripts
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `python app.py`
+        2. Upload a PNG with a transparent background
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs
+      description: Paste the traceback or the browser console error. Remove any plate numbers, passwords, API keys or SECRET_KEY values first.
+      render: text
+  - type: input
+    id: environment
+    attributes:
+      label: Setup
+      description: OS, Python version, browser, or Docker; and the commit or date you are on.
+      placeholder: e.g. Ubuntu 24.04, Python 3.12, main at 1543405
+    validations:
+      required: true

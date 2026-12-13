@@ -1,0 +1,66 @@
+name: Wrong or missing plate reading
+description: A plate was missed, misread, or a correct reading was flagged as uncertain.
+title: "[Reading]: "
+labels: ["accuracy"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Plate numbers are personal data: **only attach a photo if it is yours to share**, and crop or blur anything else (faces, other vehicles). A description and the plate's size often help as much as the photo.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - Online demo (browser)
+        - Web app (upload page)
+        - JSON API
+        - Traffic desk
+        - Video (video.py or desk upload)
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What went wrong?
+      options:
+        - The plate was read wrongly
+        - The plate was not found
+        - Something that is not a plate was found
+        - A correct reading was marked uncertain (orange)
+        - A wrong reading was marked confident (green)
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: What the plate actually says
+      placeholder: e.g. MH12AB1234
+  - type: input
+    id: actual
+    attributes:
+      label: What the reader showed
+      description: The reading, its region and confidence, and any "Could also be" alternatives.
+      placeholder: e.g. MH12A81234, India, reading 42%, uncertain
+  - type: dropdown
+    id: country
+    attributes:
+      label: Plate type
+      options:
+        - Indian, one row
+        - Indian, two rows (motorcycle, auto, truck)
+        - Indian, Bharat series (BH)
+        - Other country
+    validations:
+      required: true
+  - type: textarea
+    id: photo
+    attributes:
+      label: The photo, or a description of it
+      description: Distance, lighting (day, night, glare), blur, angle, and roughly how many pixels tall the plate is. Attach the photo only if you have the right to share it.
+  - type: input
+    id: environment
+    attributes:
+      label: Browser or setup
+      description: For the demo, your browser and device. For the app, your OS and Python version, and any settings you changed.
+      placeholder: e.g. Chrome 140 on Android / macOS, Python 3.12, PLATE_FORMAT=auto
